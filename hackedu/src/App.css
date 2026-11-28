@@ -1,0 +1,314 @@
+/* ---------- Page shell ---------- */
+.app {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  /* Static, sparse starfield + a faint navy halo behind the globe */
+  background:
+    radial-gradient(circle at 62% 52%, rgba(28, 46, 84, 0.45) 0%, rgba(14, 24, 46, 0.2) 28%, transparent 55%),
+    url('/textures/stars.svg') center / cover no-repeat,
+    var(--bg);
+}
+
+/* ---------- Header ---------- */
+.header {
+  height: var(--header-h);
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 var(--gutter);
+  border-bottom: 1px solid var(--border);
+  position: relative;
+  z-index: 3;
+}
+.wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 17px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: var(--text);
+  text-decoration: none;
+}
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ---------- Buttons ---------- */
+.text-btn,
+.outline-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 14px;
+  font-size: 14px;
+  border-radius: var(--radius-control);
+  cursor: pointer;
+  transition:
+    background var(--fast) var(--ease),
+    border-color var(--fast) var(--ease),
+    color var(--fast) var(--ease);
+}
+.text-btn {
+  background: none;
+  border: 1px solid transparent;
+  color: var(--text-2);
+}
+.text-btn:hover {
+  color: var(--text);
+}
+.outline-btn {
+  background: none;
+  border: 1px solid var(--border);
+  color: var(--text);
+}
+.outline-btn:hover {
+  border-color: rgba(175, 189, 209, 0.4);
+  background: rgba(175, 189, 209, 0.06);
+}
+.primary-btn {
+  height: 44px;
+  padding: 0 20px;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--accent-text);
+  background: var(--accent);
+  border: none;
+  border-radius: var(--radius-control);
+  cursor: pointer;
+  transition: background var(--fast) var(--ease);
+}
+.primary-btn:hover {
+  background: #ffd5a8;
+}
+
+/* ---------- Stage (everything under the header) ---------- */
+.stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+.status {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  color: var(--label);
+  font-size: 14px;
+}
+
+/* The globe canvas starts to the right of the intro, so the Earth sits right of centre. */
+.globe-wrap {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  left: clamp(0px, 22vw, 420px);
+  cursor: grab;
+}
+
+/* ---------- Intro (left) ---------- */
+.intro {
+  position: absolute;
+  z-index: 2;
+  left: var(--gutter);
+  top: 50%;
+  transform: translateY(-50%);
+  max-width: 370px;
+  pointer-events: none; /* let drags pass through to the globe... */
+}
+.intro > * {
+  pointer-events: auto; /* ...except on the text and button themselves */
+}
+.intro-title {
+  margin: 0;
+  font-size: clamp(40px, 4.4vw, 60px);
+  font-weight: 400;
+  line-height: 1.04;
+  letter-spacing: -0.03em;
+}
+.intro-text {
+  margin: 20px 0 28px;
+  font-size: 17px;
+  line-height: 1.5;
+  color: var(--text-2);
+}
+.intro-number {
+  color: var(--text);
+}
+
+/* ---------- Globe controls (right edge) ---------- */
+.globe-controls {
+  position: absolute;
+  z-index: 2;
+  right: var(--gutter);
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  padding: 4px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-group);
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(8px);
+}
+.icon-btn {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  color: var(--text-2);
+  background: none;
+  border: none;
+  border-radius: var(--radius-control);
+  cursor: pointer;
+  transition:
+    background var(--fast) var(--ease),
+    color var(--fast) var(--ease);
+}
+.icon-btn:hover {
+  color: var(--text);
+  background: rgba(175, 189, 209, 0.1);
+}
+/* Tooltip to the left of each icon button */
+.icon-btn[data-tip]::after {
+  content: attr(data-tip);
+  position: absolute;
+  right: calc(100% + 10px);
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 4px 8px;
+  font-size: 12px;
+  white-space: nowrap;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--fast) var(--ease);
+}
+.icon-btn:hover::after,
+.icon-btn:focus-visible::after {
+  opacity: 1;
+}
+
+/* ---------- Layer dock (bottom centre) ---------- */
+.dock-wrap {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  max-width: calc(100vw - 2 * var(--gutter));
+}
+.layer-dock {
+  display: flex;
+  gap: 2px;
+  padding: 4px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-group);
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(8px);
+  overflow-x: auto;
+  max-width: 100%;
+}
+.dock-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 14px;
+  font-size: 14px;
+  white-space: nowrap;
+  color: var(--text-2);
+  background: none;
+  border: none;
+  border-radius: var(--radius-control);
+  cursor: pointer;
+  transition:
+    background var(--fast) var(--ease),
+    color var(--fast) var(--ease);
+}
+.dock-btn:hover {
+  color: var(--text);
+  background: rgba(175, 189, 209, 0.08);
+}
+.dock-btn.is-active {
+  color: var(--active-text);
+  background: var(--active);
+}
+.dock-hint {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--label);
+}
+
+/* ---------- Hover tooltip (follows the pointer) ---------- */
+.tooltip {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 5;
+  padding: 8px 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(8px);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--fast) var(--ease);
+}
+.tooltip.is-visible {
+  opacity: 1;
+}
+.tooltip-title {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text);
+}
+.tooltip-hint {
+  font-size: 12px;
+  color: var(--label);
+}
+
+/* ---------- Small screens: globe centred, intro on top ---------- */
+@media (max-width: 900px) {
+  /* Globe goes between the intro (top) and the dock (bottom). */
+  .globe-wrap {
+    left: 0;
+    top: 210px;
+    bottom: 90px;
+  }
+  .intro {
+    top: 24px;
+    transform: none;
+    right: var(--gutter);
+  }
+  .intro-title {
+    font-size: 36px;
+  }
+  .intro-text {
+    margin: 12px 0 16px;
+    font-size: 15px;
+  }
+  .header-actions .text-btn {
+    display: none;
+  }
+}

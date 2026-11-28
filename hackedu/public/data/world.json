@@ -1,0 +1,899 @@
+{
+ "out_of_school_world": [
+  {
+   "year": 1970,
+   "total": 318281730,
+   "girls": 179656560,
+   "boys": 138625170
+  },
+  {
+   "year": 1971,
+   "total": 322768910,
+   "girls": 182559230,
+   "boys": 140209680
+  },
+  {
+   "year": 1972,
+   "total": 322415970,
+   "girls": 182253060,
+   "boys": 140162910
+  },
+  {
+   "year": 1973,
+   "total": 313869560,
+   "girls": 176401900,
+   "boys": 137467660
+  },
+  {
+   "year": 1974,
+   "total": 319722280,
+   "girls": 179387020,
+   "boys": 140335260
+  },
+  {
+   "year": 1975,
+   "total": 318133220,
+   "girls": 177841200,
+   "boys": 140292020
+  },
+  {
+   "year": 1976,
+   "total": 317641850,
+   "girls": 177558140,
+   "boys": 140083710
+  },
+  {
+   "year": 1977,
+   "total": 326584750,
+   "girls": 183516430,
+   "boys": 143068320
+  },
+  {
+   "year": 1978,
+   "total": 346127450,
+   "girls": 196446450,
+   "boys": 149681000
+  },
+  {
+   "year": 1979,
+   "total": 352564050,
+   "girls": 200509090,
+   "boys": 152054960
+  },
+  {
+   "year": 1980,
+   "total": 354816080,
+   "girls": 201979100,
+   "boys": 152836980
+  },
+  {
+   "year": 1981,
+   "total": 358975960,
+   "girls": 203892500,
+   "boys": 155083460
+  },
+  {
+   "year": 1982,
+   "total": 364758310,
+   "girls": 207157220,
+   "boys": 157601090
+  },
+  {
+   "year": 1983,
+   "total": 370447140,
+   "girls": 210282930,
+   "boys": 160164210
+  },
+  {
+   "year": 1984,
+   "total": 374772590,
+   "girls": 212182350,
+   "boys": 162590240
+  },
+  {
+   "year": 1985,
+   "total": 373429330,
+   "girls": 210344820,
+   "boys": 163084510
+  },
+  {
+   "year": 1986,
+   "total": 370435850,
+   "girls": 207476050,
+   "boys": 162959800
+  },
+  {
+   "year": 1987,
+   "total": 368635540,
+   "girls": 205799060,
+   "boys": 162836480
+  },
+  {
+   "year": 1988,
+   "total": 367264160,
+   "girls": 204758420,
+   "boys": 162505740
+  },
+  {
+   "year": 1989,
+   "total": 367506510,
+   "girls": 204412850,
+   "boys": 163093660
+  },
+  {
+   "year": 1990,
+   "total": 370264990,
+   "girls": 205760620,
+   "boys": 164504370
+  },
+  {
+   "year": 1991,
+   "total": 368653740,
+   "girls": 204565020,
+   "boys": 164088720
+  },
+  {
+   "year": 1992,
+   "total": 368727850,
+   "girls": 204357980,
+   "boys": 164369870
+  },
+  {
+   "year": 1993,
+   "total": 366177330,
+   "girls": 202275280,
+   "boys": 163902050
+  },
+  {
+   "year": 1994,
+   "total": 368029990,
+   "girls": 202706050,
+   "boys": 165323940
+  },
+  {
+   "year": 1995,
+   "total": 372317150,
+   "girls": 204828210,
+   "boys": 167488940
+  },
+  {
+   "year": 1996,
+   "total": 374269200,
+   "girls": 205090110,
+   "boys": 169179090
+  },
+  {
+   "year": 1997,
+   "total": 377800290,
+   "girls": 206424160,
+   "boys": 171376130
+  },
+  {
+   "year": 1998,
+   "total": 381676540,
+   "girls": 208205740,
+   "boys": 173470800
+  },
+  {
+   "year": 1999,
+   "total": 379578030,
+   "girls": 206368430,
+   "boys": 173209600
+  },
+  {
+   "year": 2000,
+   "total": 375363060,
+   "girls": 203241540,
+   "boys": 172121520
+  },
+  {
+   "year": 2001,
+   "total": 372936240,
+   "girls": 200525860,
+   "boys": 172410380
+  },
+  {
+   "year": 2002,
+   "total": 366509040,
+   "girls": 195951940,
+   "boys": 170557100
+  },
+  {
+   "year": 2003,
+   "total": 349120560,
+   "girls": 182673020,
+   "boys": 166447540
+  },
+  {
+   "year": 2004,
+   "total": 339223360,
+   "girls": 176428060,
+   "boys": 162795300
+  },
+  {
+   "year": 2005,
+   "total": 330292320,
+   "girls": 171084620,
+   "boys": 159207700
+  },
+  {
+   "year": 2006,
+   "total": 322766260,
+   "girls": 166120530,
+   "boys": 156645730
+  },
+  {
+   "year": 2007,
+   "total": 303505010,
+   "girls": 157003460,
+   "boys": 146501550
+  },
+  {
+   "year": 2008,
+   "total": 292464900,
+   "girls": 149709800,
+   "boys": 142755100
+  },
+  {
+   "year": 2009,
+   "total": 287420040,
+   "girls": 145490620,
+   "boys": 141929420
+  },
+  {
+   "year": 2010,
+   "total": 278468180,
+   "girls": 140286340,
+   "boys": 138181840
+  },
+  {
+   "year": 2011,
+   "total": 273188880,
+   "girls": 136185100,
+   "boys": 137003780
+  },
+  {
+   "year": 2012,
+   "total": 268210374,
+   "girls": 133470584,
+   "boys": 134739790
+  },
+  {
+   "year": 2013,
+   "total": 263589350,
+   "girls": 130656020,
+   "boys": 132933330
+  },
+  {
+   "year": 2014,
+   "total": 263920570,
+   "girls": 130301110,
+   "boys": 133619460
+  },
+  {
+   "year": 2015,
+   "total": 260498590,
+   "girls": 129330410,
+   "boys": 131168180
+  },
+  {
+   "year": 2016,
+   "total": 257586730,
+   "girls": 128047470,
+   "boys": 129539260
+  },
+  {
+   "year": 2017,
+   "total": 255649380,
+   "girls": 126952700,
+   "boys": 128696680
+  },
+  {
+   "year": 2018,
+   "total": 256719700,
+   "girls": 127519440,
+   "boys": 129200260
+  },
+  {
+   "year": 2019,
+   "total": 257042220,
+   "girls": 127716590,
+   "boys": 129325630
+  }
+ ],
+ "enrolment_world": [
+  {
+   "year": 1970,
+   "primary_f": 68.97,
+   "primary_m": 74.87,
+   "secondary_f": 29.37,
+   "secondary_m": 34.65,
+   "tertiary_f": 6.58,
+   "tertiary_m": 12.36
+  },
+  {
+   "year": 1975,
+   "primary_f": 72.92,
+   "primary_m": 83.39,
+   "secondary_f": 36.59,
+   "secondary_m": 45.22,
+   "tertiary_f": 8.96,
+   "tertiary_m": 13.86
+  },
+  {
+   "year": 1980,
+   "primary_f": 75.82,
+   "primary_m": 81.6,
+   "secondary_f": 38.93,
+   "secondary_m": 47.95,
+   "tertiary_f": 10.23,
+   "tertiary_m": 14.18
+  },
+  {
+   "year": 1985,
+   "primary_f": 74.02,
+   "primary_m": 85.5,
+   "secondary_f": null,
+   "secondary_m": null,
+   "tertiary_f": 12.29,
+   "tertiary_m": 14.5
+  },
+  {
+   "year": 1986,
+   "primary_f": 75.28,
+   "primary_m": 85.8,
+   "secondary_f": null,
+   "secondary_m": null,
+   "tertiary_f": 12.15,
+   "tertiary_m": 14.43
+  },
+  {
+   "year": 1987,
+   "primary_f": 75.79,
+   "primary_m": 85.92,
+   "secondary_f": null,
+   "secondary_m": null,
+   "tertiary_f": 12.27,
+   "tertiary_m": 14.52
+  },
+  {
+   "year": 1988,
+   "primary_f": 76.6,
+   "primary_m": 86.44,
+   "secondary_f": null,
+   "secondary_m": null,
+   "tertiary_f": 12.29,
+   "tertiary_m": 14.25
+  },
+  {
+   "year": 1989,
+   "primary_f": 77.56,
+   "primary_m": 86.84,
+   "secondary_f": null,
+   "secondary_m": null,
+   "tertiary_f": 12.48,
+   "tertiary_m": 14.31
+  },
+  {
+   "year": 1990,
+   "primary_f": 77.25,
+   "primary_m": 86.48,
+   "secondary_f": null,
+   "secondary_m": null,
+   "tertiary_f": 12.81,
+   "tertiary_m": 14.4
+  },
+  {
+   "year": 1991,
+   "primary_f": 77.75,
+   "primary_m": 86.58,
+   "secondary_f": null,
+   "secondary_m": null,
+   "tertiary_f": 13.06,
+   "tertiary_m": 14.51
+  },
+  {
+   "year": 1992,
+   "primary_f": 77.65,
+   "primary_m": 86.23,
+   "secondary_f": null,
+   "secondary_m": null,
+   "tertiary_f": 13.44,
+   "tertiary_m": 14.63
+  },
+  {
+   "year": 1993,
+   "primary_f": 77.99,
+   "primary_m": 86.0,
+   "secondary_f": null,
+   "secondary_m": null,
+   "tertiary_f": 13.9,
+   "tertiary_m": 14.92
+  },
+  {
+   "year": 1994,
+   "primary_f": 78.25,
+   "primary_m": 85.74,
+   "secondary_f": null,
+   "secondary_m": null,
+   "tertiary_f": 14.45,
+   "tertiary_m": 15.43
+  },
+  {
+   "year": 1995,
+   "primary_f": 77.98,
+   "primary_m": 85.28,
+   "secondary_f": null,
+   "secondary_m": null,
+   "tertiary_f": 15.12,
+   "tertiary_m": 15.94
+  },
+  {
+   "year": 1996,
+   "primary_f": 77.91,
+   "primary_m": 84.8,
+   "secondary_f": null,
+   "secondary_m": null,
+   "tertiary_f": 15.7,
+   "tertiary_m": 16.51
+  },
+  {
+   "year": 1997,
+   "primary_f": 78.14,
+   "primary_m": 84.65,
+   "secondary_f": null,
+   "secondary_m": null,
+   "tertiary_f": 16.57,
+   "tertiary_m": 17.18
+  },
+  {
+   "year": 1998,
+   "primary_f": 78.89,
+   "primary_m": 85.04,
+   "secondary_f": 51.54,
+   "secondary_m": 56.14,
+   "tertiary_f": 17.1,
+   "tertiary_m": 17.56
+  },
+  {
+   "year": 1999,
+   "primary_f": 79.9,
+   "primary_m": 85.43,
+   "secondary_f": 51.83,
+   "secondary_m": 56.27,
+   "tertiary_f": 18.28,
+   "tertiary_m": 18.5
+  },
+  {
+   "year": 2000,
+   "primary_f": 80.68,
+   "primary_m": 85.9,
+   "secondary_f": 52.72,
+   "secondary_m": 57.05,
+   "tertiary_f": 19.0,
+   "tertiary_m": 19.11
+  },
+  {
+   "year": 2001,
+   "primary_f": 81.01,
+   "primary_m": 86.06,
+   "secondary_f": 53.61,
+   "secondary_m": 57.39,
+   "tertiary_f": 20.3,
+   "tertiary_m": 20.28
+  },
+  {
+   "year": 2002,
+   "primary_f": 81.4,
+   "primary_m": 86.12,
+   "secondary_f": 54.37,
+   "secondary_m": 57.67,
+   "tertiary_f": 21.92,
+   "tertiary_m": 21.4
+  },
+  {
+   "year": 2003,
+   "primary_f": 83.54,
+   "primary_m": 86.63,
+   "secondary_f": 55.56,
+   "secondary_m": 58.27,
+   "tertiary_f": 23.11,
+   "tertiary_m": 22.51
+  },
+  {
+   "year": 2004,
+   "primary_f": 84.72,
+   "primary_m": 87.52,
+   "secondary_f": 56.58,
+   "secondary_m": 58.99,
+   "tertiary_f": 24.1,
+   "tertiary_m": 23.24
+  },
+  {
+   "year": 2005,
+   "primary_f": 85.44,
+   "primary_m": 88.05,
+   "secondary_f": 57.45,
+   "secondary_m": 59.49,
+   "tertiary_f": 24.91,
+   "tertiary_m": 23.75
+  },
+  {
+   "year": 2006,
+   "primary_f": 86.01,
+   "primary_m": 88.33,
+   "secondary_f": 58.15,
+   "secondary_m": 60.03,
+   "tertiary_f": 25.98,
+   "tertiary_m": 24.38
+  },
+  {
+   "year": 2007,
+   "primary_f": 87.16,
+   "primary_m": 89.64,
+   "secondary_f": 59.16,
+   "secondary_m": 60.97,
+   "tertiary_f": 26.93,
+   "tertiary_m": 25.16
+  },
+  {
+   "year": 2008,
+   "primary_f": 87.62,
+   "primary_m": 89.63,
+   "secondary_f": 60.02,
+   "secondary_m": 61.61,
+   "tertiary_f": 28.05,
+   "tertiary_m": 26.09
+  },
+  {
+   "year": 2009,
+   "primary_f": 87.85,
+   "primary_m": 89.35,
+   "secondary_f": 60.71,
+   "secondary_m": 61.87,
+   "tertiary_f": 29.19,
+   "tertiary_m": 27.11
+  },
+  {
+   "year": 2010,
+   "primary_f": 87.88,
+   "primary_m": 89.33,
+   "secondary_f": 62.1,
+   "secondary_m": 62.97,
+   "tertiary_f": 30.49,
+   "tertiary_m": 28.35
+  },
+  {
+   "year": 2011,
+   "primary_f": 88.07,
+   "primary_m": 89.2,
+   "secondary_f": 63.28,
+   "secondary_m": 63.78,
+   "tertiary_f": 32.32,
+   "tertiary_m": 30.09
+  },
+  {
+   "year": 2012,
+   "primary_f": 88.19,
+   "primary_m": 89.76,
+   "secondary_f": 63.84,
+   "secondary_m": 63.76,
+   "tertiary_f": 33.99,
+   "tertiary_m": 31.09
+  },
+  {
+   "year": 2013,
+   "primary_f": 88.2,
+   "primary_m": 89.74,
+   "secondary_f": 64.83,
+   "secondary_m": 64.96,
+   "tertiary_f": 35.13,
+   "tertiary_m": 31.74
+  },
+  {
+   "year": 2014,
+   "primary_f": 88.33,
+   "primary_m": 90.06,
+   "secondary_f": 65.67,
+   "secondary_m": 65.63,
+   "tertiary_f": 37.73,
+   "tertiary_m": 33.84
+  },
+  {
+   "year": 2015,
+   "primary_f": 88.17,
+   "primary_m": 90.1,
+   "secondary_f": 65.77,
+   "secondary_m": 65.67,
+   "tertiary_f": 38.93,
+   "tertiary_m": 34.89
+  },
+  {
+   "year": 2016,
+   "primary_f": 88.34,
+   "primary_m": 90.43,
+   "secondary_f": 65.85,
+   "secondary_m": 65.81,
+   "tertiary_f": 39.7,
+   "tertiary_m": 35.31
+  },
+  {
+   "year": 2017,
+   "primary_f": 88.17,
+   "primary_m": 90.28,
+   "secondary_f": 66.27,
+   "secondary_m": 66.13,
+   "tertiary_f": 40.19,
+   "tertiary_m": 35.56
+  },
+  {
+   "year": 2018,
+   "primary_f": 88.22,
+   "primary_m": 90.53,
+   "secondary_f": 66.27,
+   "secondary_m": 66.28,
+   "tertiary_f": 40.83,
+   "tertiary_m": 35.8
+  },
+  {
+   "year": 2019,
+   "primary_f": null,
+   "primary_m": null,
+   "secondary_f": null,
+   "secondary_m": null,
+   "tertiary_f": 42.15,
+   "tertiary_m": 36.49
+  },
+  {
+   "year": 2020,
+   "primary_f": null,
+   "primary_m": null,
+   "secondary_f": null,
+   "secondary_m": null,
+   "tertiary_f": 43.42,
+   "tertiary_m": 37.41
+  }
+ ],
+ "learning_adjusted_years_groups": {
+  "Africa": [
+   {
+    "year": 2017,
+    "value": 4.93
+   },
+   {
+    "year": 2018,
+    "value": 5.12
+   },
+   {
+    "year": 2020,
+    "value": 5.12
+   }
+  ],
+  "Asia": [
+   {
+    "year": 2017,
+    "value": 7.83
+   },
+   {
+    "year": 2018,
+    "value": 8.03
+   },
+   {
+    "year": 2020,
+    "value": 8.04
+   }
+  ],
+  "Europe": [
+   {
+    "year": 2010,
+    "value": 10.6
+   },
+   {
+    "year": 2017,
+    "value": 11.23
+   },
+   {
+    "year": 2018,
+    "value": 11.1
+   },
+   {
+    "year": 2020,
+    "value": 10.78
+   }
+  ],
+  "European Union (27)": [
+   {
+    "year": 2010,
+    "value": 10.85
+   },
+   {
+    "year": 2017,
+    "value": 11.17
+   },
+   {
+    "year": 2018,
+    "value": 11.02
+   },
+   {
+    "year": 2020,
+    "value": 10.81
+   }
+  ],
+  "High-income countries": [
+   {
+    "year": 2010,
+    "value": 10.8
+   },
+   {
+    "year": 2017,
+    "value": 11.21
+   },
+   {
+    "year": 2018,
+    "value": 11.05
+   },
+   {
+    "year": 2020,
+    "value": 10.81
+   }
+  ],
+  "Low-income countries": [
+   {
+    "year": 2017,
+    "value": 4.32
+   },
+   {
+    "year": 2018,
+    "value": 4.34
+   },
+   {
+    "year": 2020,
+    "value": 4.31
+   }
+  ],
+  "Lower-middle-income countries": [
+   {
+    "year": 2017,
+    "value": 6.26
+   },
+   {
+    "year": 2018,
+    "value": 6.82
+   },
+   {
+    "year": 2020,
+    "value": 6.88
+   }
+  ],
+  "North America": [
+   {
+    "year": 2018,
+    "value": 9.88
+   },
+   {
+    "year": 2020,
+    "value": 9.74
+   }
+  ],
+  "Oceania": [
+   {
+    "year": 2018,
+    "value": 9.92
+   },
+   {
+    "year": 2020,
+    "value": 9.76
+   }
+  ],
+  "South America": [
+   {
+    "year": 2010,
+    "value": 7.85
+   },
+   {
+    "year": 2017,
+    "value": 8.08
+   },
+   {
+    "year": 2018,
+    "value": 8.17
+   },
+   {
+    "year": 2020,
+    "value": 8.2
+   }
+  ],
+  "Upper-middle-income countries": [
+   {
+    "year": 2010,
+    "value": 8.29
+   },
+   {
+    "year": 2017,
+    "value": 9.19
+   },
+   {
+    "year": 2018,
+    "value": 8.93
+   },
+   {
+    "year": 2020,
+    "value": 8.91
+   }
+  ]
+ },
+ "no_formal_education_pct_world": [
+  {
+   "year": 1820,
+   "value": 82.81
+  },
+  {
+   "year": 1870,
+   "value": 76.1
+  },
+  {
+   "year": 1880,
+   "value": 73.3
+  },
+  {
+   "year": 1890,
+   "value": 70.4
+  },
+  {
+   "year": 1900,
+   "value": 66.8
+  },
+  {
+   "year": 1910,
+   "value": 64.4
+  },
+  {
+   "year": 1920,
+   "value": 61.4
+  },
+  {
+   "year": 1930,
+   "value": 59.1
+  },
+  {
+   "year": 1940,
+   "value": 54.1
+  },
+  {
+   "year": 1950,
+   "value": 51.0
+  },
+  {
+   "year": 1960,
+   "value": 46.3
+  },
+  {
+   "year": 1970,
+   "value": 39.1
+  },
+  {
+   "year": 1980,
+   "value": 37.0
+  },
+  {
+   "year": 1990,
+   "value": 28.9
+  },
+  {
+   "year": 2000,
+   "value": 18.5
+  },
+  {
+   "year": 2010,
+   "value": 21.5
+  },
+  {
+   "year": 2015,
+   "value": 14.0
+  },
+  {
+   "year": 2020,
+   "value": 13.0
+  }
+ ]
+}

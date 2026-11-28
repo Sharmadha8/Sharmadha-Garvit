@@ -1,122 +1,95 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
+// App: loads the data once, holds the shared state (layer, rotation,
+// selected country) and lays out the page around the globe.
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import './App.css'
+import { getCountries, getWorld } from './api/countries'
+import { getCountryShapes } from './api/geo'
+import { DEFAULT_LAYER } from './config/layers'
+import Header from './components/Header'
+import Intro from './components/Intro'
+import GlobeView from './components/GlobeView'
+import GlobeControls from './components/GlobeControls'
+import LayerDock from './components/LayerDock'
 
-function App() {
-  const [count, setCount] = useState(0)
-
-  return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+// Latest world out-of-school total from world.json, e.g. { total, year }.
+function latestWorldTotal(world) {
+  const points = (world?.out_of_school_world ?? []).filter((p) => p.total != null)
+  return points.length ? points.reduce((a, b) => (b.year > a.year ? b : a)) : null
 }
 
-export default App
+export default function App() {
+  // Data from /public/data (or the backend, see api/countries.js)
+  const [data, setData] = useState(null) // { countries, features, world }
+  const [error, setError] = useState(null)
+
+  // UI state
+  const [activeLayer, setActiveLayer] = useState(DEFAULT_LAYER)
+  const [playing, setPlaying] = useState(true) // idle rotation on/off
+  const [selectedCountry, setSelectedCountry] = useState(null) // ISO3 code
+  const globeRef = useRef(null) // zoomIn / zoomOut / reset from GlobeView
+
+  // Load everything once, in parallel.
+  useEffect(() => {
+    let cancelled = false
+    Promise.all([getCountries(), getCountryShapes(), getWorld().catch(() => null)])
+      .then(([countries, features, world]) => {
+        if (!cancelled) setData({ countries, features, world })
+      })
+      .catch((err) => {
+        console.error(err)
+        if (!cancelled) setError(err)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  // Country rows by ISO3 code, for quick lookup on the globe.
+  const countriesByCode = useMemo(() => new Map((data?.countries ?? []).map((c) => [c.code, c])), [data])
+
+  // Called when a country on the globe is clicked.
+  const onCountrySelect = useCallback((code) => {
+    // TODO (team): use selectedCountry to open the country report
+    setSelectedCountry(code)
+  }, [])
+
+  return (
+    <div className="app">
+      <Header />
+
+      {/* data-selected shows the clicked country in DevTools until the report exists */}
+      <main className="stage" data-selected={selectedCountry ?? undefined}>
+        {/* The globe fills the stage, shifted right of centre (see .globe-wrap in App.css) */}
+        {error ? (
+          <p className="status">Could not load data</p>
+        ) : !data ? (
+          <p className="status">Loading the globe…</p>
+        ) : (
+          <GlobeView
+            ref={globeRef}
+            features={data.features}
+            countriesByCode={countriesByCode}
+            activeLayer={activeLayer}
+            playing={playing}
+            onCountrySelect={onCountrySelect}
+          />
+        )}
+
+        <Intro worldTotal={latestWorldTotal(data?.world)} />
+
+        <GlobeControls
+          playing={playing}
+          onTogglePlay={() => setPlaying((p) => !p)}
+          onZoomIn={() => globeRef.current?.zoomIn()}
+          onZoomOut={() => globeRef.current?.zoomOut()}
+          onReset={() => globeRef.current?.reset()}
+        />
+
+        <LayerDock activeLayer={activeLayer} onChange={setActiveLayer} />
+
+        {/* TODO (team): country report goes here, e.g.
+            {selectedCountry && <CountryReport code={selectedCountry} onClose={() => setSelectedCountry(null)} />} */}
+      </main>
+    </div>
+  )
+}

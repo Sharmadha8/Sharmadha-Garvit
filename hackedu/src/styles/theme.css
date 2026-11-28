@@ -1,0 +1,43 @@
+/* Design tokens for EcoScope. Change values here, not in component CSS. */
+:root {
+  /* Base colours */
+  --bg: #050914;
+  --text: #edf2fb;
+  --text-2: #afbdd1;
+  --label: #8392a8;
+  --border: rgba(175, 189, 209, 0.18);
+  --surface: rgba(12, 18, 32, 0.82);
+
+  /* One accent for the primary action, and the active toggle state */
+  --accent: #ffc890;
+  --accent-text: #2a1a08;
+  --active: #dcebff;
+  --active-text: #0b1322;
+
+  /* Data palette: light (d0) to dark (d5). Used later for map layers. */
+  --d0: #e8e5ec;
+  --d1: #c8afd2;
+  --d2: #a783b4;
+  --d3: #82578e;
+  --d4: #5e3c70;
+  --d5: #3d274e;
+  --nodata: #616c7f;
+
+  /* Type */
+  --font-sans: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, Consolas, monospace;
+
+  /* Shape */
+  --radius-control: 6px;
+  --radius-group: 10px;
+  --radius-panel: 12px;
+  --shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+
+  /* Layout */
+  --header-h: 72px;
+  --gutter: max(28px, 3vw);
+
+  /* Motion */
+  --ease: cubic-bezier(0.25, 0.6, 0.3, 1);
+  --fast: 150ms;
+}
