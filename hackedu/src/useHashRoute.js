@@ -41,6 +41,11 @@ export function goTo(route) {
   window.location.hash = ROUTES[route]
 }
 
+// Go to any hash, e.g. navigate('#/messages?c=abc').
+export function navigate(hash) {
+  window.location.hash = hash
+}
+
 // Link to the Exchange with the "I need" form prefilled, e.g. exchangeNeedLink('learning-kits', 12).
 export function exchangeNeedLink(itemSlug, quantity) {
   const params = new URLSearchParams({ need: itemSlug })

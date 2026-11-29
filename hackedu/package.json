@@ -10,7 +10,9 @@
     "preview": "vite preview",
     "data": "python3 src/scripts/build_education.py",
     "server": "node --env-file-if-exists=.env server/index.js",
-    "emulators": "firebase emulators:start --only auth,firestore"
+    "emulators": "firebase emulators:start --only auth,firestore",
+    "seed": "node --env-file-if-exists=.env scripts/seedFirestore.js",
+    "test:rules": "node --env-file-if-exists=.env scripts/checkRules.js"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",

@@ -131,7 +131,7 @@ export default function App() {
       )}
       {route === 'profileSetup' && <AccountGate needsProfile={false}><ProfilePage key="setup" mode="setup" /></AccountGate>}
       {route === 'profile' && <AccountGate><ProfilePage key="edit" mode="edit" /></AccountGate>}
-      {route === 'messages' && <AccountGate><MessagesPage /></AccountGate>}
+      {route === 'messages' && <AccountGate><MessagesPage params={routeParams} /></AccountGate>}
       {route === 'globe' && (
         <main className="stage">
           {error && <p className="status">Could not load education data.</p>}

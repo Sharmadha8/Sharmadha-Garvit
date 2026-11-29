@@ -93,3 +93,23 @@ The exchange is a demo: it sends no messages, and every seeded school and donor 
 | Design tokens | `src/styles/theme.css` |
 
 Labels used in the UI: recommendations are a **Planning suggestion**; pilot numbers are an **Editable assumption**; completed demo transfers are counted separately from planner estimates.
+
+## Resource Exchange data model (Firestore)
+
+The Exchange stores everything in Firestore. Security rules (`firestore.rules`) enforce who can read and change what; deploy them with `firebase deploy --only firestore` (this also deploys the indexes in `firestore.indexes.json`).
+
+| Path | Fields | Who can read / write |
+|---|---|---|
+| `users/{uid}` | `displayName`, `orgName`, `role` (`school` \| `donor` \| `both`), `locationLabel` (e.g. "Maputo, Mozambique"), `radiusMiles` (5/10/25/50/100), `contactNote`, `createdAt`, `updatedAt` | Read: signed-in users. Write: the owner. |
+| `users/{uid}/private/info` | `lat`, `lng`, `geohash`, `email`, `updatedAt` (exact location, never shown to others) | Owner only. |
+| `listings/{id}` | `ownerUid`, `ownerOrg`, `type` (`need` \| `spare`), `item`, `quantity` (still open), `quantityReserved` (held by pending matches), `condition` (spares: `new` \| `good` \| `needs_repair`), `acceptsNeedsRepair` (needs), `details`, `lat`, `lng` (rounded to ~1 km), `geohash`, `locationLabel`, `status` (`open` \| `fulfilled` \| `closed`), `lastMatchId`, `demo`, `createdAt`, `updatedAt` | Read: signed-in users. Create/update/delete: the owner. Others may only change the reservation fields inside a match transaction that involves them. |
+| `matches/{id}` | `needId`, `spareId`, `needOwnerUid`, `spareOwnerUid`, `needOrg`, `spareOrg`, `item`, `quantity`, `status` (`pending` \| `transferred` \| `cancelled`), `replacedPurchase`, `createdAt`, `completedAt` | The two organisations involved. |
+| `conversations/{id}` | `participantUids`, `participantOrgs`, `listingId`, `needId`, `spareId`, `item`, `lastMessage`, `lastMessageAt`, `lastSenderUid`, `unreadBy` (`{ uid: count }`), `createdAt` | Participants only. Id = `listingId__uidA__uidB`, so contacting again reuses it. |
+| `conversations/{id}/messages/{id}` | `senderUid`, `text`, `createdAt` | Participants only; `senderUid` must be the sender. |
+| `stats/global` | `itemsReusedInsteadOfBought`, `itemsReusedTotal`, `lastMatchId`, `updatedAt` | Read: signed-in users. Changes only when a transfer completes, by exactly that transfer's quantity. |
+
+How the pieces fit:
+- **Radius search** (`src/exchange/geoSearch.js`): `geohashQueryBounds` → one query per range (`type`, `item`, `status`, ordered by `geohash`) → merge → drop results outside the circle with `distanceBetween` → nearest first. 1 mile = 1609.34 m.
+- **Matching rules** (`src/exchange/matching.js`): same item, open, `quantity − quantityReserved > 0`, condition respected (needs-repair only if accepted), never your own listing. A match reserves `min(remaining need, available spare)`.
+- **Transactions** (`src/exchange/exchangeApi.js`): reserve, cancel and complete each run in a Firestore transaction, so one spare can't be over-allocated and a transfer can't be completed twice. The rules re-check the same arithmetic.
+- **Item categories** are in `src/exchange/config.js` (also listed in `firestore.rules`).

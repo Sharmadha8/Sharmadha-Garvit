@@ -1,21 +1,33 @@
-// Resource Exchange (#/exchange): post needs and spare items, match them by distance,
-// reserve, and record completed transfers. Logic lives in src/exchange/matching.js;
-// this page only holds state, saves it, and draws it.
+// Resource Exchange (#/exchange), on Firestore. Signed-in users with a profile only (see App).
+// Post a need or spare → see matching listings within your radius → contact or request/offer
+// → mark the transfer done. Logic lives in src/exchange/*.js; this page holds state and UI.
 import { useEffect, useRef, useState } from 'react'
-import { ArrowRightLeft, Check, RotateCcw, X } from 'lucide-react'
+import { collection, doc, limit, onSnapshot, query, where } from 'firebase/firestore'
+import { db } from '../firebase'
+import { useAuth } from '../auth/authContext'
+import { friendlyError } from '../auth/friendlyErrors'
+import { itemFromSlug, itemLabel } from '../exchange/config'
+import { findNearby } from '../exchange/geoSearch'
+import { availableQuantity, needFitsSpare, offerQuantity, remainingNeed, spareFitsNeed } from '../exchange/matching'
+import { cancelMatch, closeListing, completeMatch, createListing, createMatch, isExchangeError } from '../exchange/exchangeApi'
+import { startConversation } from '../messages/messagesApi'
+import { RADIUS_OPTIONS } from '../profile/options'
 import ListingForm from '../components/exchange/ListingForm'
+import ResultsList from '../components/exchange/ResultsList'
+import MyListings from '../components/exchange/MyListings'
+import MatchesList from '../components/exchange/MatchesList'
+import ContactDialog from '../components/exchange/ContactDialog'
 import ConfirmDialog from '../components/exchange/ConfirmDialog'
-import { conditionLabel, itemFromSlug, itemLabel } from '../exchange/config'
-import {
-  availableStock, cancelMatch, completeMatch, connect, createListing, findMatches, remainingNeed, reuseCounts,
-} from '../exchange/matching'
-import { loadExchange, saveExchange, seedExchange } from '../exchange/storage'
 
-const newId = (prefix) => `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`
-const km = (distance) => (distance == null ? 'Distance unavailable' : `${Math.round(distance).toLocaleString('en')} km`)
+const TABS = [
+  { id: 'need', label: 'I need' },
+  { id: 'spare', label: 'I have spare' },
+  { id: 'mine', label: 'My listings' },
+  { id: 'matches', label: 'Matches' },
+]
+const showError = (error) => (isExchangeError(error) ? error.message : friendlyError(error))
 
-// Read the "I need" prefill from the URL: ?need=<item slug>&qty=<whole number>.
-// Unknown items or bad quantities are ignored rather than guessed.
+// "I need" prefill from the URL: ?need=<item slug>&qty=<whole number>. Bad values are ignored.
 function prefillFromParams(params) {
   const item = itemFromSlug(params?.get('need'))
   if (!item) return null
@@ -24,218 +36,243 @@ function prefillFromParams(params) {
 }
 
 export default function ResourceExchange({ params }) {
+  const { user, profile } = useAuth()
+  const uid = user.uid
   const prefill = prefillFromParams(params)
-  const prefillKey = params?.toString() || 'none'
-  const [state, setState] = useState(loadExchange)
-  const [confirm, setConfirm] = useState(null) // { type: 'connect' | 'complete', ... }
-  const [toast, setToast] = useState('')
+  const homeLocation = { lat: profile.private.lat, lng: profile.private.lng, label: profile.locationLabel }
+
+  const [tab, setTab] = useState('need')
+  const [radius, setRadius] = useState(profile.radiusMiles ?? 25)
+  const [stats, setStats] = useState(null)
+  const [hasDemoData, setHasDemoData] = useState(false)
+  const [search, setSearch] = useState(null) // { listing, center, radius, results, loading, error }
+  const [posting, setPosting] = useState(false)
+  const [dialog, setDialog] = useState(null) // { type: 'contact' | 'connect' | 'complete' | 'cancel', ... }
+  const [busy, setBusy] = useState(false)
+  const [toast, setToast] = useState(null) // { text, link?, linkLabel? }
   const toastTimer = useRef(null)
 
-  // Save every change so a refresh keeps listings, reservations and transfers.
-  useEffect(() => { saveExchange(state) }, [state])
+  // Live reuse counter and the "Demo data" badge.
+  useEffect(() => {
+    const stopStats = onSnapshot(doc(db, 'stats', 'global'), (snap) => setStats(snap.exists() ? snap.data() : null), () => setStats(null))
+    const stopDemo = onSnapshot(query(collection(db, 'listings'), where('demo', '==', true), limit(1)),
+      (snap) => setHasDemoData(!snap.empty), () => setHasDemoData(false))
+    return () => { stopStats(); stopDemo() }
+  }, [])
   useEffect(() => () => window.clearTimeout(toastTimer.current), [])
 
-  function notify(message) {
-    setToast(message)
+  function notify(text, link, linkLabel) {
+    setToast({ text, link, linkLabel })
     window.clearTimeout(toastTimer.current)
-    toastTimer.current = window.setTimeout(() => setToast(''), 4000)
+    toastTimer.current = window.setTimeout(() => setToast(null), 6000)
   }
 
-  const needsById = new Map(state.needs.map((need) => [need.id, need]))
-  const sparesById = new Map(state.spares.map((spare) => [spare.id, spare]))
-  const openNeeds = state.needs.filter((need) => need.quantity > 0).slice().reverse() // newest first
-  const pending = state.matches.filter((match) => match.status === 'pending')
-  const completed = state.matches.filter((match) => match.status === 'completed')
-  const counts = reuseCounts(state.matches)
-
-  // ---------- Actions ----------
-  function postListing(kind, form) {
-    const listing = createListing(form, kind, newId(kind))
-    setState((current) => (kind === 'need'
-      ? { ...current, needs: [...current.needs, listing] }
-      : { ...current, spares: [...current.spares, listing] }))
-    notify(kind === 'need' ? 'Need posted. Matching spares are listed below.' : 'Spare items posted.')
+  // ---------- Search ----------
+  async function runSearch(listing, center, radiusMiles) {
+    setSearch({ listing, center, radius: radiusMiles, results: [], loading: true, error: null })
+    try {
+      const type = listing.type === 'need' ? 'spare' : 'need'
+      const found = await findNearby(db, { center, radiusMiles, type, item: listing.item })
+      const fits = found.filter((other) => (type === 'spare' ? spareFitsNeed(other, listing, uid) : needFitsSpare(other, listing, uid)))
+      setSearch({ listing, center, radius: radiusMiles, results: fits, loading: false, error: null })
+    } catch (error) {
+      setSearch({ listing, center, radius: radiusMiles, results: [], loading: false, error: friendlyError(error) })
+    }
   }
 
-  function confirmConnect() {
-    const result = connect(state, confirm.need.id, confirm.candidate.spare.id, newId('match'))
-    setConfirm(null)
-    if (result.error) return notify(result.error)
-    setState(result.state)
-    notify(`Connected: ${result.match.quantity} reserved. Demo mode sends no messages.`)
+  function changeRadius(miles) {
+    setRadius(miles)
+    if (search) runSearch(search.listing, search.center, miles)
   }
 
-  function finishTransfer(replacedPurchase) {
-    setState((current) => completeMatch(current, confirm.match.id, replacedPurchase))
-    setConfirm(null)
-    notify('Transfer recorded. Stock, need and counter are updated.')
+  // ---------- Posting ----------
+  async function post(type, form) {
+    setPosting(true)
+    try {
+      const listing = await createListing({ user, profile, type, form })
+      notify(`Posted: ${type === 'need' ? 'need for' : 'spare'} ${listing.quantity} ${itemLabel(listing.item).toLowerCase()}.`)
+      // Search from the exact place chosen in the form (the saved listing uses a rounded copy).
+      runSearch(listing, form.location, radius)
+    } catch (error) {
+      notify(showError(error))
+    }
+    setPosting(false)
   }
 
-  function cancel(match) {
-    setState((current) => cancelMatch(current, match.id))
-    notify('Match cancelled. The items are available again.')
+  function findMatchesFor(listing) {
+    setTab(listing.type)
+    runSearch(listing, { lat: listing.lat, lng: listing.lng }, radius)
   }
 
-  function resetDemo() {
-    setState(seedExchange())
-    notify('Demo data reset.')
+  // ---------- Dialog actions ----------
+  const pair = (other) => (search.listing.type === 'need'
+    ? { need: search.listing, spare: other }
+    : { need: other, spare: search.listing })
+
+  function contactText(other) {
+    const mine = search.listing
+    const item = itemLabel(mine.item).toLowerCase()
+    return mine.type === 'need'
+      ? `Hi, we're ${profile.orgName} and need ${remainingNeed(mine)} ${item}. Could we arrange a pickup?`
+      : `Hi, we're ${profile.orgName} and have ${availableQuantity(mine)} spare ${item}. Would they help ${other.ownerOrg}?`
   }
 
-  const needNote = prefill && `Prefilled from the country report: ${prefill.quantity ? prefill.quantity + ' ' : ''}${itemLabel(prefill.item).toLowerCase()}. Add the school and location.`
+  async function sendContact(text) {
+    setBusy(true)
+    try {
+      const { need, spare } = pair(dialog.listing)
+      const id = await startConversation({ me: uid, myOrg: profile.orgName, listing: dialog.listing, needId: need.id, spareId: spare.id, text })
+      setDialog(null)
+      notify(`Message sent to ${dialog.listing.ownerOrg}.`, `#/messages?c=${encodeURIComponent(id)}`, 'Open conversation')
+    } catch (error) {
+      notify(showError(error))
+    }
+    setBusy(false)
+  }
+
+  async function confirmConnect() {
+    setBusy(true)
+    try {
+      const { need, spare } = pair(dialog.listing)
+      const match = await createMatch({ needId: need.id, spareId: spare.id, uid })
+      setDialog(null)
+      notify(`Reserved ${match.quantity} ${itemLabel(match.item).toLowerCase()}. Mark it transferred in Matches after the handover.`)
+      runSearch(search.listing, search.center, search.radius)
+    } catch (error) {
+      setDialog(null)
+      notify(showError(error))
+    }
+    setBusy(false)
+  }
+
+  async function finishTransfer(replacedPurchase) {
+    setBusy(true)
+    try {
+      await completeMatch(dialog.match.id, replacedPurchase)
+      notify('Transfer recorded. Quantities and the reuse counter are updated.')
+    } catch (error) {
+      notify(showError(error))
+    }
+    setDialog(null)
+    setBusy(false)
+  }
+
+  async function confirmCancel() {
+    setBusy(true)
+    try {
+      await cancelMatch(dialog.match.id)
+      notify('Match cancelled. The items are available again.')
+    } catch (error) {
+      notify(showError(error))
+    }
+    setDialog(null)
+    setBusy(false)
+  }
+
+  async function close(listing) {
+    try {
+      await closeListing(listing)
+      notify('Listing closed.')
+    } catch (error) {
+      notify(showError(error))
+    }
+  }
+
+  const searchForTab = search && search.listing.type === tab ? search : null
+  const needNote = prefill && `Prefilled from the country report: ${prefill.quantity ? prefill.quantity + ' ' : ''}${itemLabel(prefill.item).toLowerCase()}.`
 
   return (
     <main className="exchange-page">
       <div className="exchange-inner">
         <header className="exchange-header">
           <div>
-            <span className="demo-badge">Demo data</span>
+            {hasDemoData && <span className="demo-badge">Demo data</span>}
             <h1>Reuse first: find spare materials near you before buying new.</h1>
           </div>
-          <button type="button" className="text-btn" onClick={resetDemo}>
-            <RotateCcw size={15} strokeWidth={1.5} aria-hidden="true" />
-            Reset demo data
-          </button>
         </header>
 
-        <p className="toast" role="status" aria-live="polite">{toast}</p>
-
-        {/* Reuse counter */}
-        <section className="reuse-counter" aria-label="Reuse counter">
-          <p className="counter-main">Items reused instead of bought: <strong>{counts.replacedPurchases}</strong></p>
-          <p className="counter-sub">Total items reused across all completed transfers: {counts.totalReused}</p>
+        <section className="exchange-topbar" aria-label="Search area and reuse counter">
+          <p className="search-area">
+            Searching within{' '}
+            <label className="visually-hidden" htmlFor="exchange-radius">Search radius in miles</label>
+            <select id="exchange-radius" value={radius} onChange={(event) => changeRadius(Number(event.target.value))}>
+              {[...new Set([...RADIUS_OPTIONS, radius])].sort((a, b) => a - b).map((miles) => <option key={miles} value={miles}>{miles}</option>)}
+            </select>
+            {' '}miles of <strong>{profile.locationLabel}</strong> · <a href="#/profile">Change location</a>
+          </p>
+          <div className="reuse-counter">
+            <p className="counter-main">Items reused instead of bought: <strong>{stats?.itemsReusedInsteadOfBought ?? 0}</strong></p>
+            <p className="counter-sub">Total items reused: {stats?.itemsReusedTotal ?? 0}</p>
+          </div>
         </section>
 
-        {/* Forms */}
-        <div className="exchange-forms">
-          <ListingForm key={prefillKey} kind="need" note={needNote}
-            initial={prefill ? { item: prefill.item, quantity: prefill.quantity } : undefined}
-            onSubmit={(form) => postListing('need', form)} />
-          <ListingForm kind="spare" onSubmit={(form) => postListing('spare', form)} />
+        <p className="toast" role="status" aria-live="polite">
+          {toast?.text}{toast?.link && <> <a href={toast.link}>{toast.linkLabel}</a></>}
+        </p>
+
+        <div className="exchange-tabs" role="tablist" aria-label="Exchange sections">
+          {TABS.map((item) => (
+            <button key={item.id} type="button" role="tab" id={`tab-${item.id}`} aria-selected={tab === item.id}
+              aria-controls={`tabpanel-${item.id}`} className={tab === item.id ? 'exchange-tab is-active' : 'exchange-tab'}
+              onClick={() => setTab(item.id)}>
+              {item.label}
+            </button>
+          ))}
         </div>
 
-        {/* Needs with their matches */}
-        <section className="exchange-section" aria-labelledby="matches-title">
-          <h2 id="matches-title">Open needs and nearby matches</h2>
-          {openNeeds.length === 0 && <p className="empty">No open needs. Post one above to see matching spares.</p>}
-          {openNeeds.map((need) => {
-            const stillNeeded = remainingNeed(need, state.matches)
-            const candidates = findMatches(need, state.spares, state.matches)
-            return (
-              <article key={need.id} className="need-card">
-                <header>
-                  <h3>{need.school}</h3>
-                  <p>
-                    Still needs <strong>{stillNeeded}</strong> {itemLabel(need.item).toLowerCase()}
-                    {need.quantity > stillNeeded && ` (${need.quantity - stillNeeded} reserved)`} · {need.location.label}
-                    {need.acceptsRepair && ' · accepts items that need repair'}
-                  </p>
-                </header>
-                {stillNeeded <= 0 ? (
-                  <p className="empty">Fully reserved by pending matches.</p>
-                ) : candidates.length === 0 ? (
-                  <p className="empty">No matching spare items yet{need.acceptsRepair ? '' : ' (items that need repair are excluded)'}.</p>
-                ) : (
-                  <ul className="match-list">
-                    {candidates.map((candidate) => (
-                      <li key={candidate.spare.id}>
-                        <div>
-                          <p className="match-donor">{candidate.spare.donor}</p>
-                          <p className="match-meta">
-                            {itemLabel(candidate.spare.item)} · {conditionLabel(candidate.spare.condition)} · {candidate.available} available · {candidate.spare.location.label}
-                          </p>
-                        </div>
-                        <span className="match-distance">{km(candidate.distance)}</span>
-                        <button type="button" className="panel-btn" onClick={() => setConfirm({ type: 'connect', need, candidate })}>
-                          <ArrowRightLeft size={15} strokeWidth={1.5} aria-hidden="true" />
-                          Connect ({candidate.offered})
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </article>
-            )
-          })}
-        </section>
-
-        {/* Pending matches */}
-        <section className="exchange-section" aria-labelledby="pending-title">
-          <h2 id="pending-title">Pending matches</h2>
-          {pending.length === 0 && <p className="empty">No pending matches. Use Connect on a match above.</p>}
-          <ul className="match-list">
-            {pending.map((match) => (
-              <li key={match.id}>
-                <div>
-                  <p className="match-donor">{match.quantity} {itemLabel(sparesById.get(match.spareId)?.item).toLowerCase()} reserved</p>
-                  <p className="match-meta">From {sparesById.get(match.spareId)?.donor} to {needsById.get(match.needId)?.school}</p>
-                </div>
-                <span />
-                <div className="match-actions">
-                  <button type="button" className="panel-btn is-primary" onClick={() => setConfirm({ type: 'complete', match })}>
-                    <Check size={15} strokeWidth={1.5} aria-hidden="true" />
-                    Mark transferred
-                  </button>
-                  <button type="button" className="panel-btn" onClick={() => cancel(match)}>
-                    <X size={15} strokeWidth={1.5} aria-hidden="true" />
-                    Cancel
-                  </button>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        {/* Spare listings and completed transfers */}
-        <div className="exchange-columns">
-          <section className="exchange-section" aria-labelledby="spares-title">
-            <h2 id="spares-title">Spare listings</h2>
-            {state.spares.length === 0 && <p className="empty">No spare items listed.</p>}
-            <ul className="plain-list">
-              {state.spares.map((spare) => (
-                <li key={spare.id}>
-                  <span>{spare.donor}</span>
-                  <span className="match-meta">
-                    {availableStock(spare, state.matches)} {itemLabel(spare.item).toLowerCase()} available
-                    {spare.quantity > availableStock(spare, state.matches) && ` (${spare.quantity - availableStock(spare, state.matches)} reserved)`}
-                    {' · '}{conditionLabel(spare.condition)} · {spare.location.label}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </section>
-          <section className="exchange-section" aria-labelledby="done-title">
-            <h2 id="done-title">Completed transfers</h2>
-            {completed.length === 0 && <p className="empty">No completed transfers yet.</p>}
-            <ul className="plain-list">
-              {completed.map((match) => (
-                <li key={match.id}>
-                  <span>{match.quantity} {itemLabel(sparesById.get(match.spareId)?.item).toLowerCase()}</span>
-                  <span className="match-meta">
-                    {sparesById.get(match.spareId)?.donor} → {needsById.get(match.needId)?.school} · {match.replacedPurchase ? 'replaced a planned purchase' : 'did not replace a purchase'}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </section>
+        <div role="tabpanel" id={`tabpanel-${tab}`} aria-labelledby={`tab-${tab}`} className="exchange-tabpanel">
+          {(tab === 'need' || tab === 'spare') && (
+            <>
+              <ListingForm key={`${tab}-${params?.toString() ?? ''}`} type={tab} defaultLocation={homeLocation} busy={posting}
+                note={tab === 'need' ? needNote : null}
+                initial={tab === 'need' && prefill ? { item: prefill.item, quantity: prefill.quantity } : undefined}
+                onSubmit={(form) => post(tab, form)} />
+              {searchForTab && (
+                <ResultsList myListing={searchForTab.listing} results={searchForTab.results} radiusMiles={searchForTab.radius}
+                  loading={searchForTab.loading} error={searchForTab.error}
+                  onContact={(listing) => setDialog({ type: 'contact', listing })}
+                  onConnect={(listing) => setDialog({ type: 'connect', listing })}
+                  onWiden={() => runSearch(searchForTab.listing, searchForTab.center, searchForTab.radius * 2)} />
+              )}
+            </>
+          )}
+          {tab === 'mine' && <MyListings uid={uid} onFindMatches={findMatchesFor} onClose={close} />}
+          {tab === 'matches' && (
+            <MatchesList uid={uid}
+              onComplete={(match) => setDialog({ type: 'complete', match })}
+              onCancel={(match) => setDialog({ type: 'cancel', match })} />
+          )}
         </div>
       </div>
 
-      {confirm?.type === 'connect' && (
-        <ConfirmDialog title="Connect these listings?" onCancel={() => setConfirm(null)}
-          actions={[{ label: `Reserve ${confirm.candidate.offered}`, primary: true, onClick: confirmConnect }]}>
-          <p>
-            Reserve <strong>{confirm.candidate.offered} {itemLabel(confirm.need.item).toLowerCase()}</strong> from {confirm.candidate.spare.donor} for {confirm.need.school} ({km(confirm.candidate.distance)}).
-          </p>
-          <p className="panel-note">This creates a pending match. Demo mode sends no external messages.</p>
-        </ConfirmDialog>
+      {dialog?.type === 'contact' && (
+        <ContactDialog listing={dialog.listing} defaultText={contactText(dialog.listing)} busy={busy}
+          onSend={sendContact} onCancel={() => setDialog(null)} />
       )}
-      {confirm?.type === 'complete' && (
-        <ConfirmDialog title="Did this replace a planned purchase?" onCancel={() => setConfirm(null)}
+      {dialog?.type === 'connect' && (() => {
+        const { need, spare } = pair(dialog.listing)
+        const quantity = offerQuantity(need, spare)
+        return (
+          <ConfirmDialog title={search.listing.type === 'need' ? 'Request these items?' : 'Offer your items?'} onCancel={() => setDialog(null)}
+            actions={[{ label: busy ? 'Reserving…' : `Reserve ${quantity}`, primary: true, onClick: confirmConnect }]}>
+            <p>Reserve <strong>{quantity} {itemLabel(need.item).toLowerCase()}</strong> from {spare.ownerOrg} for {need.ownerOrg}.</p>
+            <p className="panel-note">This creates a pending match and holds the items until either side marks it transferred or cancels.</p>
+          </ConfirmDialog>
+        )
+      })()}
+      {dialog?.type === 'complete' && (
+        <ConfirmDialog title="Did this replace a planned purchase?" onCancel={() => setDialog(null)}
           actions={[
             { label: 'No', onClick: () => finishTransfer(false) },
             { label: 'Yes', primary: true, onClick: () => finishTransfer(true) },
           ]}>
-          <p>Marking {confirm.match.quantity} items as transferred updates the stock, the need and the reuse counter once.</p>
+          <p>Marking {dialog.match.quantity} {itemLabel(dialog.match.item).toLowerCase()} as transferred updates both listings and the reuse counter once.</p>
+        </ConfirmDialog>
+      )}
+      {dialog?.type === 'cancel' && (
+        <ConfirmDialog title="Cancel this match?" onCancel={() => setDialog(null)}
+          actions={[{ label: 'Cancel match', primary: true, onClick: confirmCancel }]}>
+          <p>The {dialog.match.quantity} reserved {itemLabel(dialog.match.item).toLowerCase()} become available again.</p>
         </ConfirmDialog>
       )}
     </main>

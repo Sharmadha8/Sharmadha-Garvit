@@ -1,10 +1,10 @@
-// One form for both "I need" and "I have spare". `kind` is 'need' or 'spare'.
-// Errors are shown next to each field; the parent decides what happens on a valid submit.
+// "I need" / "I have spare" form. Location defaults to the profile location and can be changed
+// for this listing with a town/city search. Errors show next to each field.
 import { useState } from 'react'
-import { CONDITIONS, ITEMS, LOCATIONS, OTHER_LOCATION } from '../../exchange/config'
-import { validateListing } from '../../exchange/matching'
-
-const EMPTY = { school: '', donor: '', locationId: '', otherLocation: '', item: '', quantity: '', condition: '', acceptsRepair: false, details: '' }
+import { MapPin, Search } from 'lucide-react'
+import { CONDITIONS, ITEMS } from '../../exchange/config'
+import { validateListingForm } from '../../exchange/matching'
+import { searchPlaces } from '../../profile/location'
 
 function Field({ id, label, error, children }) {
   return (
@@ -16,49 +16,47 @@ function Field({ id, label, error, children }) {
   )
 }
 
-export default function ListingForm({ kind, initial, note, onSubmit }) {
-  const [form, setForm] = useState({ ...EMPTY, ...initial })
+export default function ListingForm({ type, initial, defaultLocation, note, busy, onSubmit }) {
+  const isNeed = type === 'need'
+  const [form, setForm] = useState({
+    item: '', quantity: '', condition: '', acceptsNeedsRepair: false, details: '',
+    location: defaultLocation, ...initial,
+  })
   const [errors, setErrors] = useState({})
-  const isNeed = kind === 'need'
-  const nameField = isNeed ? 'school' : 'donor'
-  const id = (field) => `${kind}-${field}`
+  const [changingPlace, setChangingPlace] = useState(false)
+  const [placeQuery, setPlaceQuery] = useState('')
+  const [places, setPlaces] = useState(null)
+  const [placeMessage, setPlaceMessage] = useState('')
+  const id = (field) => `${type}-${field}`
   const set = (field) => (event) => {
     const value = event.target.type === 'checkbox' ? event.target.checked : event.target.value
     setForm((current) => ({ ...current, [field]: value }))
   }
-  // Shared props so every input announces its error to screen readers.
   const describe = (field) => ({ id: id(field), 'aria-invalid': Boolean(errors[field]), 'aria-describedby': errors[field] ? id(field) + '-error' : undefined })
+
+  async function findPlace() {
+    if (!placeQuery.trim()) return
+    setPlaceMessage('Searching…')
+    try {
+      const results = await searchPlaces(placeQuery.trim())
+      setPlaces(results)
+      setPlaceMessage(results.length ? '' : 'No places found. Try a nearby town or add the country.')
+    } catch (error) {
+      setPlaceMessage(error.message)
+    }
+  }
 
   function submit(event) {
     event.preventDefault()
-    const found = validateListing(form, kind)
+    const found = validateListingForm(form, type)
     setErrors(found)
-    if (Object.keys(found).length) return
-    onSubmit(form)
-    setForm(EMPTY)
+    if (!Object.keys(found).length) onSubmit(form)
   }
 
   return (
     <form className="listing-form" onSubmit={submit} noValidate aria-labelledby={id('title')}>
-      <h2 id={id('title')}>{isNeed ? 'I need' : 'I have spare'}</h2>
+      <h2 id={id('title')}>{isNeed ? 'What do you need?' : 'What do you have spare?'}</h2>
       {note && <p className="form-note">{note}</p>}
-
-      <Field id={id(nameField)} label={isNeed ? 'School name' : 'Donor or school name'} error={errors[nameField]}>
-        <input {...describe(nameField)} value={form[nameField]} onChange={set(nameField)} autoComplete="organization" />
-      </Field>
-
-      <Field id={id('locationId')} label="Location" error={errors.locationId}>
-        <select {...describe('locationId')} value={form.locationId} onChange={set('locationId')}>
-          <option value="">Choose a demo location</option>
-          {LOCATIONS.map((location) => <option key={location.id} value={location.id}>{location.label} (demo)</option>)}
-          <option value={OTHER_LOCATION}>Other (distance unavailable)</option>
-        </select>
-      </Field>
-      {form.locationId === OTHER_LOCATION && (
-        <Field id={id('otherLocation')} label="Location name" error={errors.otherLocation}>
-          <input {...describe('otherLocation')} value={form.otherLocation} onChange={set('otherLocation')} />
-        </Field>
-      )}
 
       <div className="form-row">
         <Field id={id('item')} label="Item" error={errors.item}>
@@ -74,7 +72,7 @@ export default function ListingForm({ kind, initial, note, onSubmit }) {
 
       {isNeed ? (
         <label className="form-check">
-          <input type="checkbox" checked={form.acceptsRepair} onChange={set('acceptsRepair')} />
+          <input type="checkbox" checked={form.acceptsNeedsRepair} onChange={set('acceptsNeedsRepair')} />
           Can accept items that need repair
         </label>
       ) : (
@@ -86,11 +84,45 @@ export default function ListingForm({ kind, initial, note, onSubmit }) {
         </Field>
       )}
 
-      <Field id={id('details')} label="Details (optional)">
-        <textarea id={id('details')} rows={2} value={form.details} onChange={set('details')} />
+      <Field id={id('details')} label="Details (optional)" error={errors.details}>
+        <textarea {...describe('details')} rows={2} maxLength={500} value={form.details} onChange={set('details')} />
       </Field>
 
-      <button type="submit" className="panel-btn is-primary">{isNeed ? 'Post need' : 'Post spare items'}</button>
+      <div className="listing-location">
+        <span><MapPin size={14} strokeWidth={1.5} aria-hidden="true" /> {form.location?.label ?? 'No location'}</span>
+        <button type="button" className="link-btn" onClick={() => setChangingPlace((value) => !value)} aria-expanded={changingPlace}>
+          {changingPlace ? 'Keep this location' : 'Change'}
+        </button>
+      </div>
+      {errors.location && <span className="field-error">{errors.location}</span>}
+      {changingPlace && (
+        <div className="place-search">
+          <label htmlFor={id('place')}>Town or city for this listing</label>
+          <div className="place-search-row">
+            <input id={id('place')} value={placeQuery} onChange={(event) => setPlaceQuery(event.target.value)}
+              onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); findPlace() } }} />
+            <button type="button" className="panel-btn" onClick={findPlace}><Search size={15} strokeWidth={1.5} aria-hidden="true" /> Search</button>
+          </div>
+          {placeMessage && <p className="field-hint" role="status">{placeMessage}</p>}
+          {places?.length > 0 && (
+            <ul className="place-results">
+              {places.map((place) => (
+                <li key={`${place.lat},${place.lng}`}>
+                  <button type="button" className="link-btn" onClick={() => {
+                    setForm((current) => ({ ...current, location: place }))
+                    setPlaces(null); setChangingPlace(false); setPlaceQuery('')
+                  }}>{place.label}</button>
+                  <span>{place.detail}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+
+      <button type="submit" className="panel-btn is-primary" disabled={busy}>
+        {busy ? 'Posting…' : isNeed ? 'Post need and find spares' : 'Post spare items and find needs'}
+      </button>
     </form>
   )
 }

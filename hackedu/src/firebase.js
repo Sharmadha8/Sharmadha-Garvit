@@ -5,7 +5,8 @@ import { getApps, initializeApp } from 'firebase/app'
 import { connectAuthEmulator, getAuth } from 'firebase/auth'
 import { connectFirestoreEmulator, getFirestore } from 'firebase/firestore'
 
-const env = import.meta.env
+// Outside Vite (Node scripts) there is no import.meta.env; Firebase then stays unconfigured here.
+const env = import.meta.env ?? {}
 
 const firebaseConfig = {
   apiKey: env.VITE_FIREBASE_API_KEY,

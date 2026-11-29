@@ -5,14 +5,16 @@ import { signOut } from 'firebase/auth'
 import { LogIn } from 'lucide-react'
 import { auth, firebaseReady } from '../firebase'
 import { useAuth } from '../auth/authContext'
+import { useConversations } from '../messages/conversationsContext'
 
 function initialsOf(name) {
   const words = (name ?? '').trim().split(/\s+/).filter(Boolean)
   return (words.length > 1 ? words[0][0] + words.at(-1)[0] : words[0]?.slice(0, 2) ?? '?').toUpperCase()
 }
 
-export default function UserMenu({ unread = 0 }) {
+export default function UserMenu() {
   const { user, profile, loading } = useAuth()
+  const { unreadTotal: unread } = useConversations()
   const [open, setOpen] = useState(false)
   const wrap = useRef(null)
 
