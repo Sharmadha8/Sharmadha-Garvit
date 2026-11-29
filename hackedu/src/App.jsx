@@ -35,6 +35,7 @@ export default function App() {
   const [activeLayer, setActiveLayer] = useState(DEFAULT_LAYER)
   const [selection, setSelection] = useState(null)
   const [dialog, setDialog] = useState(null)
+  const [exchangePrefill, setExchangePrefill] = useState(null) // { item, quantity, id } from the planner
   const globeRef = useRef(null)
   const route = useHashRoute()
 
@@ -88,6 +89,13 @@ export default function App() {
     setSelection({ code, wait })
   }, [shapesByCode, route])
 
+  // Planner → Resource Exchange: close the report and prefill the "I need" form.
+  function findResources(prefill) {
+    setSelection(null)
+    setExchangePrefill({ ...prefill, id: Date.now() })
+    goTo('exchange')
+  }
+
   function resetGlobe() {
     setSelection(null)
     globeRef.current?.reset()
@@ -106,7 +114,7 @@ export default function App() {
       <Header route={route} onSearch={() => openDialog('search')} onAbout={() => openDialog('about')} />
 
       {route === 'exchange' ? (
-        <ResourceExchange />
+        <ResourceExchange prefill={exchangePrefill} />
       ) : (
         <main className="stage">
           {error && <p className="status">Could not load education data.</p>}
@@ -135,10 +143,8 @@ export default function App() {
       {reportCode && (
         <CountryReport key={reportCode} country={countriesByCode.get(reportCode)} shape={shapesByCode.get(reportCode)}
           code={reportCode} onClose={() => setSelection(null)}
-          onRetention={() => { setActiveLayer('retention'); setSelection(null) }}
-          onSustainability={() => {
-            // TODO: open the sustainability view for this country
-          }} />
+          onShowRetentionLayer={() => { setActiveLayer('retention'); setSelection(null) }}
+          onFindResources={findResources} />
       )}
       {dialog === 'search' && <CountrySearch countries={data?.countries ?? []} onSelect={selectCountry} onClose={() => setDialog(null)} />}
       {dialog === 'trends' && <WorldTrends world={data?.world} onClose={() => setDialog(null)} />}

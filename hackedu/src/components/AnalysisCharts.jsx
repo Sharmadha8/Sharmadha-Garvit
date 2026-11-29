@@ -47,7 +47,7 @@ function TrendChart({ title, description, records, field, unit = '', unitLabel }
           ? <>Reported value was <strong>{formatValue(first.value, unit)}</strong> in {first.year} and <strong>{formatValue(last.value, unit)}</strong> in {last.year}.</>
           : first
             ? <>One reported year. <strong>{formatValue(first.value, unit)}</strong> in {first.year}.</>
-            : 'No data available.'}
+            : 'No data.'}
       </figcaption>
     </figure>
   )
