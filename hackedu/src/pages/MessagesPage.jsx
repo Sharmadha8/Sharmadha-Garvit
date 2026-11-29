@@ -14,6 +14,7 @@ import { createMatch, isExchangeError } from '../exchange/exchangeApi'
 import { availableQuantity, offerQuantity } from '../exchange/matching'
 import { itemLabel } from '../exchange/config'
 import ConfirmDialog from '../components/exchange/ConfirmDialog'
+import { OFFLINE_WRITE_MESSAGE, settleWithin } from '../exchange/offline'
 import { navigate } from '../useHashRoute'
 
 const timeFormat = new Intl.DateTimeFormat('en', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
@@ -61,8 +62,9 @@ function Thread({ conversation, me, myOrg, onBack }) {
     if (!text.trim()) return
     setSending(true)
     try {
-      await sendMessage({ conversation, me, text })
+      const result = await settleWithin(sendMessage({ conversation, me, text }))
       setText('')
+      setNotice(result.timedOut ? `Your message is waiting to send. ${OFFLINE_WRITE_MESSAGE}` : '')
     } catch (sendError) {
       setNotice(friendlyError(sendError))
     }

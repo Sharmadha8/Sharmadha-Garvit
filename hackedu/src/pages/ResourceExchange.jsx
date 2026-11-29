@@ -11,6 +11,7 @@ import { findNearby } from '../exchange/geoSearch'
 import { availableQuantity, needFitsSpare, offerQuantity, remainingNeed, spareFitsNeed } from '../exchange/matching'
 import { cancelMatch, closeListing, completeMatch, createListing, createMatch, isExchangeError } from '../exchange/exchangeApi'
 import { startConversation } from '../messages/messagesApi'
+import { OFFLINE_WRITE_MESSAGE, settleWithin } from '../exchange/offline'
 import { RADIUS_OPTIONS } from '../profile/options'
 import ListingForm from '../components/exchange/ListingForm'
 import ResultsList from '../components/exchange/ResultsList'
@@ -89,14 +90,20 @@ export default function ResourceExchange({ params }) {
   async function post(type, form) {
     setPosting(true)
     try {
-      const listing = await createListing({ user, profile, type, form })
+      const result = await settleWithin(createListing({ user, profile, type, form }))
+      if (result.timedOut) {
+        notify(`Your listing isn’t posted yet. ${OFFLINE_WRITE_MESSAGE}`)
+        return
+      }
+      const listing = result.value
       notify(`Posted: ${type === 'need' ? 'need for' : 'spare'} ${listing.quantity} ${itemLabel(listing.item).toLowerCase()}.`)
       // Search from the exact place chosen in the form (the saved listing uses a rounded copy).
       runSearch(listing, form.location, radius)
     } catch (error) {
       notify(showError(error))
+    } finally {
+      setPosting(false)
     }
-    setPosting(false)
   }
 
   function findMatchesFor(listing) {
@@ -232,7 +239,12 @@ export default function ResourceExchange({ params }) {
                   loading={searchForTab.loading} error={searchForTab.error}
                   onContact={(listing) => setDialog({ type: 'contact', listing })}
                   onConnect={(listing) => setDialog({ type: 'connect', listing })}
-                  onWiden={() => runSearch(searchForTab.listing, searchForTab.center, searchForTab.radius * 2)} />
+                  onWiden={() => {
+                    // Widening also updates the radius in the top bar, so later searches use it too.
+                    const wider = searchForTab.radius * 2
+                    setRadius(wider)
+                    runSearch(searchForTab.listing, searchForTab.center, wider)
+                  }} />
               )}
             </>
           )}
