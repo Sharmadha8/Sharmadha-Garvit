@@ -481,6 +481,7 @@
   border: 0;
   border-radius: 0;
   color: var(--text);
+  font-family: 'Roboto', system-ui, sans-serif;
   background: transparent;
   overscroll-behavior: contain;
   scrollbar-width: thin;
@@ -663,6 +664,59 @@
 }
 .report-note {
   margin-top: 11px;
+}
+/* Action buttons under the trend charts, with the same glass look as .report-glass */
+.report-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+.report-action {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 14px 15px;
+  border: 1px solid #a9c1e135;
+  border-top-color: #dce8f25c;
+  border-radius: 10px;
+  background: linear-gradient(145deg, #293c548c, #141e31b3);
+  box-shadow: 0 10px 27px #050a164a;
+  backdrop-filter: blur(9px);
+  color: #edf3fd;
+  font-size: 15px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  animation: report-rise 440ms var(--ease) 220ms both;
+  transition:
+    border-color var(--fast) var(--ease),
+    background var(--fast) var(--ease);
+}
+.report-action span {
+  flex: 1;
+  min-width: 0;
+}
+.report-action-arrow {
+  color: var(--text-2);
+  transition:
+    transform var(--fast) var(--ease),
+    color var(--fast) var(--ease);
+}
+.report-action:hover {
+  border-color: #c6d8ee66;
+  background: linear-gradient(145deg, #354b678c, #1b2840b3);
+}
+.report-action:hover .report-action-arrow {
+  color: #edf3fd;
+  transform: translateX(3px);
+}
+@media (max-width: 500px) {
+  .report-actions { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .report-action { animation: none; }
 }
 @media (max-width: 750px) {
   .report-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }

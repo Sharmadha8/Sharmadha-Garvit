@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, ArrowRight, GraduationCap, Leaf } from 'lucide-react'
 import { formatValue } from '../config/layers'
 import { CountryTrends } from './AnalysisCharts'
 
@@ -28,7 +28,7 @@ function EnrolmentBar({ label, rate }) {
   )
 }
 
-export default function CountryReport({ country, shape, code, onClose }) {
+export default function CountryReport({ country, shape, code, onClose, onRetention, onSustainability }) {
   const dialog = useRef(null)
   const heading = useRef(null)
   const learning = country?.learning_adjusted_years
@@ -105,6 +105,21 @@ export default function CountryReport({ country, shape, code, onClose }) {
         </div>
 
         <CountryTrends code={code} />
+
+        {/* Two actions: half width each, stacked on narrow screens */}
+        <div className="report-actions">
+          <button type="button" className="report-action" onClick={onRetention}>
+            <GraduationCap size={18} strokeWidth={1.5} aria-hidden="true" />
+            <span>Retention</span>
+            <ArrowRight className="report-action-arrow" size={16} strokeWidth={1.5} aria-hidden="true" />
+          </button>
+          <button type="button" className="report-action" onClick={onSustainability}>
+            <Leaf size={18} strokeWidth={1.5} aria-hidden="true" />
+            <span>Sustainability</span>
+            <ArrowRight className="report-action-arrow" size={16} strokeWidth={1.5} aria-hidden="true" />
+          </button>
+        </div>
+
         <p className="report-note">Each figure shows its reporting year. Years can differ across measures.</p>
       </div>
     </dialog>

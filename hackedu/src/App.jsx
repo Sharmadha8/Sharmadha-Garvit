@@ -105,7 +105,11 @@ export default function App() {
 
       {reportCode && (
         <CountryReport key={reportCode} country={countriesByCode.get(reportCode)} shape={shapesByCode.get(reportCode)}
-          code={reportCode} onClose={() => setSelection(null)} />
+          code={reportCode} onClose={() => setSelection(null)}
+          onRetention={() => { setActiveLayer('retention'); setSelection(null) }}
+          onSustainability={() => {
+            // TODO: open the sustainability view for this country
+          }} />
       )}
       {dialog === 'search' && <CountrySearch countries={data?.countries ?? []} onSelect={selectCountry} onClose={() => setDialog(null)} />}
       {dialog === 'trends' && <WorldTrends world={data?.world} onClose={() => setDialog(null)} />}
