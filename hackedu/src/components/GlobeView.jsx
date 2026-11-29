@@ -83,9 +83,10 @@ export default function GlobeView({ ref, features, countriesByCode, activeLayer,
   const observation = layer?.field ? getObservation(hoveredCountry, layer) : null
   let hint = 'View country report'
   if (layer?.field) {
-    hint = observation?.value == null
+    // Tooltip line: measure, value and the year it was reported.
+    hint = layer.label + ': ' + (observation?.value == null
       ? 'No data'
-      : formatValue(observation.value, layer.unit) + ' · ' + observation.year
+      : formatValue(observation.value, layer.unit) + ' · ' + observation.year)
   }
 
   return (

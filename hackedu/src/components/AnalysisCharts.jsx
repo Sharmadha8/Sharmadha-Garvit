@@ -7,7 +7,7 @@ const compact = new Intl.NumberFormat('en', { notation: 'compact', maximumFracti
 const tickStyle = { fill: '#aebdd2', fontSize: 10 }
 const tooltipStyle = { background: '#111b2c', border: '1px solid #54637b', borderRadius: 6, fontSize: 12 }
 
-function TrendChart({ title, description, records, field, unit = '' }) {
+function TrendChart({ title, description, records, field, unit = '', unitLabel }) {
   // Keep gaps in the line when a reporting row is missing its value.
   const points = (records ?? [])
     .filter((record) => Number.isFinite(record.year))
@@ -24,6 +24,7 @@ function TrendChart({ title, description, records, field, unit = '' }) {
     <figure className="trend-chart">
       <h3>{title}</h3>
       <p>{description}</p>
+      {unitLabel && <p className="trend-unit">{unitLabel}</p>}
       {reported.length > 1 && (
         <div className="trend-plot" aria-label={title} role="group">
           <ResponsiveContainer width="100%" height="100%" minWidth={0}>
@@ -56,8 +57,10 @@ export function WorldCharts({ world }) {
   return (
     <div className="world-charts">
       <TrendChart title="Out of school worldwide" field="total" records={world?.out_of_school_world}
+        unitLabel="Unit: children and youth (count) · World series"
         description="The number of school-age children and young people outside formal schooling." />
       <TrendChart title="People with no formal schooling" field="value" unit="%" records={world?.no_formal_education_pct_world}
+        unitLabel="Unit: % of population · World series"
         description="The share of the whole population with no formal education. Earlier values are historical estimates." />
     </div>
   )

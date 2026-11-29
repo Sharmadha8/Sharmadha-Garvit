@@ -34,12 +34,10 @@ export default function CountryReport({ country, shape, code, onClose, onRetenti
   const learning = country?.learning_adjusted_years
   const noSchooling = country?.no_formal_education_pct
   const gap = country?.primary_minus_secondary_pts
-  const primary = country?.primary_net_enrolment
-  const secondary = country?.secondary_net_enrolment
   const outOfSchool = country?.out_of_school
   const girls = country?.secondary_girls_per_boy
-  const sameYear = gap?.value != null && primary?.value != null && secondary?.value != null
-    && primary.year === gap.year && secondary.year === gap.year
+  // The gap stores the primary and secondary rates from its own year, so the bars always match it.
+  const sameYear = gap?.value != null && gap.primary != null && gap.secondary != null
 
   useEffect(() => {
     const element = dialog.current
@@ -71,8 +69,8 @@ export default function CountryReport({ country, shape, code, onClose, onRetenti
               {sameYear ? (
                 <>
                   <div className="report-bars">
-                    <EnrolmentBar label="Primary" rate={primary.value} />
-                    <EnrolmentBar label="Secondary" rate={secondary.value} />
+                    <EnrolmentBar label="Primary" rate={gap.primary} />
+                    <EnrolmentBar label="Secondary" rate={gap.secondary} />
                   </div>
                   <p>The bars show the share enrolled at each level in {gap.year}. The gap is the difference between those rates, in percentage points.</p>
                 </>

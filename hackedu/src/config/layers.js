@@ -3,7 +3,7 @@ const noData = '#616c7f'
 const formatter = new Intl.NumberFormat('en', { maximumFractionDigits: 2 })
 
 export const LAYERS = [
-  { id: 'earth', label: 'Earth' },
+  { id: 'earth', label: 'Earth imagery' },
   { id: 'learning', label: 'Learning', field: 'learning_adjusted_years', unit: ' years',
     limits: ['More learning', 'Less learning'], colorPosition: (years) => (13 - years) / 11 },
   { id: 'retention', label: 'Retention gap', field: 'primary_minus_secondary_pts', unit: ' pp',
@@ -11,7 +11,8 @@ export const LAYERS = [
   { id: 'no_schooling', label: 'No schooling', field: 'no_formal_education_pct', unit: '%',
     limits: ['Smaller share', 'Larger share'], colorPosition: (percent) => percent / 72 },
   { id: 'out_of_school', label: 'Out of school', field: 'out_of_school', unit: '',
-    limits: ['Fewer learners', 'More learners'], colorPosition: (count) => (Math.log10(Math.max(1, count)) - 2) / 5.5 },
+    limits: ['Fewer out of school', 'More out of school'], scaleNote: 'Log scale: each step is about 10× more',
+    colorPosition: (count) => (Math.log10(Math.max(1, count)) - 2) / 5.5 },
   { id: 'girls_secondary', label: 'Girls in secondary', field: 'secondary_girls_per_boy', unit: '',
     limits: ['Higher ratio', 'Lower ratio'], colorPosition: (ratio) => (1.08 - ratio) / 0.65 },
 ]

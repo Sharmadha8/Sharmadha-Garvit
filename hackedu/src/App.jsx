@@ -10,6 +10,19 @@ import GlobeControls from './components/GlobeControls'
 import LayerDock from './components/LayerDock'
 import CountryReport from './components/CountryReport'
 import { CountrySearch, DataNotes, WorldTrends } from './components/ExploreDialog'
+import ResourceExchange from './pages/ResourceExchange'
+import { goTo, useHashRoute } from './useHashRoute'
+
+// The globe needs WebGL. Without it we still offer search and country reports.
+function browserHasWebGL() {
+  try {
+    const canvas = document.createElement('canvas')
+    return Boolean(canvas.getContext('webgl2') || canvas.getContext('webgl'))
+  } catch {
+    return false
+  }
+}
+const hasWebGL = browserHasWebGL()
 
 function latestWorldTotal(world) {
   const points = (world?.out_of_school_world ?? []).filter((point) => point.total != null)
@@ -23,6 +36,7 @@ export default function App() {
   const [selection, setSelection] = useState(null)
   const [dialog, setDialog] = useState(null)
   const globeRef = useRef(null)
+  const route = useHashRoute()
 
   // Load the map and both data files once. The world headline can be absent.
   useEffect(() => {
@@ -63,13 +77,16 @@ export default function App() {
   const countriesByCode = useMemo(() => new Map((data?.countries ?? []).map((country) => [country.code, country])), [data])
   const shapesByCode = useMemo(() => new Map((data?.features ?? []).map((shape) => [shape.__code, shape])), [data])
 
+  // Globe click, tap and search all use this. The camera moves first; the
+  // report opens after `wait` ms. With no globe (other view, no WebGL) it opens at once.
   const selectCountry = useCallback((code) => {
     if (!code) return
     setDialog(null)
+    if (route !== 'globe') goTo('globe')
     const point = shapesByCode.get(code)?.__centroid
-    const wait = point ? (globeRef.current?.flyTo(point) ?? 0) : 0
+    const wait = point && route === 'globe' ? (globeRef.current?.flyTo(point) ?? 0) : 0
     setSelection({ code, wait })
-  }, [shapesByCode])
+  }, [shapesByCode, route])
 
   function resetGlobe() {
     setSelection(null)
@@ -81,27 +98,39 @@ export default function App() {
     setDialog(name)
   }
 
-  const reportCode = selection?.wait === 0 ? selection.code : null
+  // The report belongs to the globe view; leaving the view (e.g. browser back) hides it.
+  const reportCode = route === 'globe' && selection?.wait === 0 ? selection.code : null
 
   return (
     <div className="app">
-      <Header onSearch={() => openDialog('search')} onAbout={() => openDialog('about')} />
+      <Header route={route} onSearch={() => openDialog('search')} onAbout={() => openDialog('about')} />
 
-      <main className="stage">
-        {error && <p className="status">Could not load education data.</p>}
-        {!error && !data && <p className="status">Loading the globe…</p>}
-        {data && (
-          <GlobeView
-            ref={globeRef} features={data.features} countriesByCode={countriesByCode}
-            activeLayer={activeLayer} selectedCode={selection?.code}
-            onCountrySelect={selectCountry}
-          />
-        )}
+      {route === 'exchange' ? (
+        <ResourceExchange />
+      ) : (
+        <main className="stage">
+          {error && <p className="status">Could not load education data.</p>}
+          {!error && !data && <p className="status">Loading the globe…</p>}
+          {data && !hasWebGL && (
+            <div className="status no-webgl">
+              <p>This browser can’t show the 3D globe (WebGL is unavailable).</p>
+              <p>You can still search for a country and open its report.</p>
+              <button type="button" className="outline-btn" onClick={() => openDialog('search')}>Find a country</button>
+            </div>
+          )}
+          {data && hasWebGL && (
+            <GlobeView
+              ref={globeRef} features={data.features} countriesByCode={countriesByCode}
+              activeLayer={activeLayer} selectedCode={selection?.code}
+              onCountrySelect={selectCountry}
+            />
+          )}
 
-        <Intro worldTotal={latestWorldTotal(data?.world)} onTrends={() => openDialog('trends')} />
-        <GlobeControls onReset={resetGlobe} />
-        <LayerDock activeLayer={activeLayer} onChange={setActiveLayer} />
-      </main>
+          <Intro worldTotal={latestWorldTotal(data?.world)} onTrends={() => openDialog('trends')} />
+          {hasWebGL && <GlobeControls onReset={resetGlobe} />}
+          {hasWebGL && <LayerDock activeLayer={activeLayer} onChange={setActiveLayer} />}
+        </main>
+      )}
 
       {reportCode && (
         <CountryReport key={reportCode} country={countriesByCode.get(reportCode)} shape={shapesByCode.get(reportCode)}

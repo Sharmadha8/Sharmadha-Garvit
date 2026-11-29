@@ -30,11 +30,11 @@ export default function Intro({ worldTotal, onTrends }) {
       {worldTotal && (
         <figure className="intro-figure">
           <strong>{Math.round(worldTotal.total / 1e6)} million</strong>
-          <figcaption>children and youth were out of school worldwide in {worldTotal.year}.</figcaption>
+          <figcaption>children and youth were out of school in <span className="intro-year">{worldTotal.year}</span>. See where the gaps are.</figcaption>
         </figure>
       )}
 
-      <p className="intro-guide">Pick a layer to compare countries. Select a country to see its numbers and charts.</p>
+      <p className="intro-guide">Pick a measure to compare countries. Select a country to see its numbers and charts.</p>
       {worldTotal && (
         <button type="button" className="trends-link" onClick={onTrends}>
           World trends <span aria-hidden="true">↗</span>
