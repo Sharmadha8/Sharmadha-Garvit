@@ -1,33 +1,28 @@
 // The 3D Earth. Satellite texture + transparent country shapes with hairline
-// borders. Handles hover (outline, lift, tooltip), idle rotation, and exposes
-// zoomIn / zoomOut / reset to the parent through `ref`.
-import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
+// borders. Handles the country tooltip and camera moves.
+import { useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react'
 import Globe from 'react-globe.gl'
-import { getCountryColor } from '../config/layers'
+import { formatValue, getCountryColor, getLayer, getObservation } from '../config/layers'
 import Tooltip from './Tooltip'
 
 // Camera
 const HOME_VIEW = { lat: 8, lng: 25, altitude: 2.1 } // starting / reset view
-const MIN_ALTITUDE = 1.15 // closest zoom
-const MAX_ALTITUDE = 4 // furthest zoom
-const ZOOM_STEP = 0.75 // each zoom-in multiplies altitude by this
-const CAMERA_MS = 500 // camera move duration
+const COUNTRY_CAMERA_MS = 850
+const RESET_CAMERA_MS = 1000
 
 // Country shapes
 const BORDER = 'rgba(255, 255, 255, 0.12)'
 const BORDER_HOVER = 'rgba(237, 242, 251, 0.7)'
+const BORDER_SELECTED = '#ffc890'
 const ALT_REST = 0.006
 const ALT_HOVER = 0.012
-const ROTATE_SPEED = 0.35 // OrbitControls autoRotateSpeed (slow)
 const transparent = () => 'rgba(0,0,0,0)'
 
-export default function GlobeView({ ref, features, countriesByCode, activeLayer, playing, onCountrySelect }) {
+export default function GlobeView({ ref, features, countriesByCode, activeLayer, selectedCode, onCountrySelect }) {
   const globeRef = useRef(null)
   const wrapRef = useRef(null)
   const [size, setSize] = useState({ width: 0, height: 0 })
-  const [ready, setReady] = useState(false)
   const [hovered, setHovered] = useState(null) // the hovered GeoJSON feature
-  const [dragging, setDragging] = useState(false)
 
   // --- Size: fill the container and follow window resizes ---
   useEffect(() => {
@@ -39,51 +34,38 @@ export default function GlobeView({ ref, features, countriesByCode, activeLayer,
     return () => ro.disconnect()
   }, [])
 
-  // --- First render of the globe: set camera, listen for drags ---
   const handleReady = useCallback(() => {
-    const globe = globeRef.current
-    const controls = globe.controls()
-    controls.autoRotateSpeed = ROTATE_SPEED
-    controls.addEventListener('start', () => setDragging(true))
-    controls.addEventListener('end', () => setDragging(false))
-    globe.pointOfView(HOME_VIEW)
-    setReady(true)
+    globeRef.current?.pointOfView(HOME_VIEW)
   }, [])
 
-  // --- Idle rotation: on when "playing", paused while hovering a country or dragging ---
-  useEffect(() => {
-    if (!ready) return
-    globeRef.current.controls().autoRotate = playing && !hovered && !dragging
-  }, [ready, playing, hovered, dragging])
-
-  // --- Camera helpers used by the zoom / reset buttons (via ref) ---
-  useImperativeHandle(
-    ref,
-    () => {
-      const zoomBy = (factor) => {
-        const globe = globeRef.current
-        if (!globe) return
-        const { altitude } = globe.pointOfView()
-        const next = Math.min(MAX_ALTITUDE, Math.max(MIN_ALTITUDE, altitude * factor))
-        globe.pointOfView({ altitude: next }, CAMERA_MS)
-      }
-      return {
-        zoomIn: () => zoomBy(ZOOM_STEP),
-        zoomOut: () => zoomBy(1 / ZOOM_STEP),
-        reset: () => globeRef.current?.pointOfView(HOME_VIEW, CAMERA_MS * 2),
-      }
+  // The library handles drag, scroll and pinch. React only moves to a country or resets.
+  useImperativeHandle(ref, () => ({
+    flyTo(point) {
+      if (!globeRef.current) return 0
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      const duration = reducedMotion ? 0 : COUNTRY_CAMERA_MS
+      globeRef.current.pointOfView({ ...point, altitude: 1.65 }, duration)
+      return duration
     },
-    [],
-  )
+    reset() {
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      globeRef.current?.pointOfView(HOME_VIEW, reducedMotion ? 0 : RESET_CAMERA_MS)
+    },
+  }), [])
 
   // --- Polygon styling ---
-  // Fill comes from config/layers.js (transparent for now).
+  // Earth shows the satellite texture; the other layers use measured values.
   const capColor = useCallback(
     (f) => getCountryColor(countriesByCode.get(f.__code) ?? null, activeLayer),
     [countriesByCode, activeLayer],
   )
-  const strokeColor = useCallback((f) => (f === hovered ? BORDER_HOVER : BORDER), [hovered])
-  const altitude = useCallback((f) => (f === hovered ? ALT_HOVER : ALT_REST), [hovered])
+  const strokeColor = useCallback((feature) => {
+    if (feature.__code === selectedCode) return BORDER_SELECTED
+    return feature === hovered ? BORDER_HOVER : BORDER
+  }, [hovered, selectedCode])
+  const altitude = useCallback((feature) => (
+    feature === hovered || feature.__code === selectedCode ? ALT_HOVER : ALT_REST
+  ), [hovered, selectedCode])
 
   // --- Hover: remember the feature and switch the cursor ---
   const handleHover = useCallback((f) => {
@@ -91,26 +73,24 @@ export default function GlobeView({ ref, features, countriesByCode, activeLayer,
     if (wrapRef.current) wrapRef.current.style.cursor = f ? 'pointer' : 'grab'
   }, [])
 
-  // --- Click ---
-  const handleClick = useCallback(
-    (f) => {
-      const countryCode = f.__code
-      // TODO (team): fly to country + open report
-      console.log(countryCode)
-      onCountrySelect(countryCode)
-    },
-    [onCountrySelect],
-  )
+  const handleClick = useCallback((feature) => {
+    onCountrySelect(feature.__code)
+  }, [onCountrySelect])
 
-  // Name for the tooltip: our dataset's name if we have it, else the map's name.
-  const hoveredName = useMemo(
-    () => (hovered ? (countriesByCode.get(hovered.__code)?.name ?? hovered.__name) : null),
-    [hovered, countriesByCode],
-  )
+  const hoveredCountry = hovered ? countriesByCode.get(hovered.__code) : null
+  const hoveredName = hoveredCountry?.name ?? hovered?.__name
+  const layer = getLayer(activeLayer)
+  const observation = layer?.field ? getObservation(hoveredCountry, layer) : null
+  let hint = 'View country report'
+  if (layer?.field) {
+    hint = observation?.value == null
+      ? 'No data'
+      : formatValue(observation.value, layer.unit) + ' · ' + observation.year
+  }
 
   return (
     <div className="globe-wrap" ref={wrapRef} onPointerLeave={() => handleHover(null)}>
-      {size.width > 0 && (
+      {size.width > 0 && size.height > 0 && (
         <Globe
           ref={globeRef}
           width={size.width}
@@ -132,7 +112,7 @@ export default function GlobeView({ ref, features, countriesByCode, activeLayer,
           onPolygonClick={handleClick}
         />
       )}
-      <Tooltip title={hoveredName} />
+      <Tooltip title={selectedCode ? null : hoveredName} hint={hint} />
     </div>
   )
 }

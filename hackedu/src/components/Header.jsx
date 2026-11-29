@@ -1,7 +1,7 @@
-// Top bar: wordmark on the left, two (placeholder) buttons on the right.
+// The header opens search and explains where the data came from.
 import { Globe, Search } from 'lucide-react'
 
-export default function Header() {
+export default function Header({ onSearch, onAbout }) {
   return (
     <header className="header">
       <a className="wordmark" href="#/">
@@ -10,12 +10,10 @@ export default function Header() {
       </a>
 
       <nav className="header-actions">
-        {/* Placeholder: will open the data notes */}
-        <button type="button" className="text-btn">
+        <button type="button" className="text-btn" onClick={onAbout}>
           About the data
         </button>
-        {/* Placeholder: will open a country search */}
-        <button type="button" className="outline-btn">
+        <button type="button" className="outline-btn" onClick={onSearch}>
           <Search size={16} strokeWidth={1.5} aria-hidden="true" />
           Find a country
         </button>

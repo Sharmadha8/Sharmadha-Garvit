@@ -1,25 +1,47 @@
-// Map layers shown in the bottom dock, and how each one colours a country.
+const palette = ['#e8e5ec', '#c8afd2', '#a783b4', '#82578e', '#5e3c70', '#3d274e']
+const noData = '#616c7f'
+const formatter = new Intl.NumberFormat('en', { maximumFractionDigits: 2 })
 
-// Order = order of the buttons in the dock.
 export const LAYERS = [
   { id: 'earth', label: 'Earth' },
-  { id: 'learning', label: 'Learning' },
-  { id: 'retention', label: 'Retention gap' },
-  { id: 'no_schooling', label: 'No schooling' },
-  { id: 'out_of_school', label: 'Out of school' },
-  { id: 'girls_secondary', label: 'Girls in secondary' },
+  { id: 'learning', label: 'Learning', field: 'learning_adjusted_years', unit: ' years',
+    limits: ['More learning', 'Less learning'], colorPosition: (years) => (13 - years) / 11 },
+  { id: 'retention', label: 'Retention gap', field: 'primary_minus_secondary_pts', unit: ' pp',
+    limits: ['Smaller gap', 'Larger gap'], colorPosition: (gap) => gap / 70 },
+  { id: 'no_schooling', label: 'No schooling', field: 'no_formal_education_pct', unit: '%',
+    limits: ['Smaller share', 'Larger share'], colorPosition: (percent) => percent / 72 },
+  { id: 'out_of_school', label: 'Out of school', field: 'out_of_school', unit: '',
+    limits: ['Fewer learners', 'More learners'], colorPosition: (count) => (Math.log10(Math.max(1, count)) - 2) / 5.5 },
+  { id: 'girls_secondary', label: 'Girls in secondary', field: 'secondary_girls_per_boy', unit: '',
+    limits: ['Higher ratio', 'Lower ratio'], colorPosition: (ratio) => (1.08 - ratio) / 0.65 },
 ]
 
 export const DEFAULT_LAYER = 'earth'
 
-// Fill colour for one country on the globe.
-// `country` is that country's row from countries.json (or null if it isn't in the data).
-// `activeLayer` is one of the LAYERS ids above.
-export function getCountryColor(country, activeLayer) {
-  // TODO (team): colour countries by layer using the 6-step palette
-  // (CSS variables --d0 … --d5 in styles/theme.css; --nodata for null values).
-  // For now every country is transparent, so the satellite Earth shows through.
-  void country
-  void activeLayer
-  return 'rgba(0,0,0,0)'
+export function formatValue(value, unit = '') {
+  return value == null ? 'No data' : formatter.format(value) + unit
 }
+
+export function getLayer(id) {
+  return LAYERS.find((layer) => layer.id === id)
+}
+
+export function getObservation(country, layer) {
+  const point = country?.[layer.field]
+  if (point && layer.id === 'out_of_school') return { value: point.total, year: point.year }
+  return point
+}
+
+export function getCountryColor(country, activeLayer) {
+  const layer = getLayer(activeLayer)
+  if (!layer?.field) return 'rgba(0, 0, 0, 0)'
+
+  const value = getObservation(country, layer)?.value
+  if (value == null) return noData
+
+  // Color the measured value directly. Darker colors flag greater concern.
+  const position = Math.max(0, Math.min(1, layer.colorPosition(value)))
+  return palette[Math.round(position * (palette.length - 1))]
+}
+
+export { palette, noData }

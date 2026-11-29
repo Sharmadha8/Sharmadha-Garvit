@@ -1,27 +1,45 @@
-// Left-hand intro: title, one headline number, and the primary button.
-// `worldTotal` is the latest world out-of-school figure from world.json,
-// e.g. { total: 257042220, year: 2019 }, or null while loading / if missing.
+import { useEffect, useState } from 'react'
 
-export default function Intro({ worldTotal }) {
+const title = 'View analysis throughout the world'
+
+export default function Intro({ worldTotal, onTrends }) {
+  const [letters, setLetters] = useState(0)
+
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+
+    // Type the heading once and reserve its full height while it appears.
+    let count = 0
+    const timer = window.setInterval(() => {
+      count += 1
+      setLetters(count)
+      if (count === title.length) window.clearInterval(timer)
+    }, 48)
+    return () => window.clearInterval(timer)
+  }, [])
+
   return (
     <section className="intro">
-      <h1 className="intro-title">
-        Education
-        <br />
-        from orbit.
+      <h1 className="intro-title" aria-label={title}>
+        <span className="intro-title-measure" aria-hidden="true">{title}</span>
+        <span className="intro-title-typed" aria-hidden="true">
+          {title.slice(0, letters)}{letters < title.length && <i className="intro-caret" />}
+        </span>
       </h1>
 
       {worldTotal && (
-        <p className="intro-text">
-          <span className="intro-number">{Math.round(worldTotal.total / 1e6)} million</span> children and youth were
-          out of school in {worldTotal.year}.
-        </p>
+        <figure className="intro-figure">
+          <strong>{Math.round(worldTotal.total / 1e6)} million</strong>
+          <figcaption>children and youth were out of school worldwide in {worldTotal.year}.</figcaption>
+        </figure>
       )}
 
-      {/* Placeholder: no action yet */}
-      <button type="button" className="primary-btn">
-        Fly to Mozambique
-      </button>
+      <p className="intro-guide">Pick a layer to compare countries. Select a country to see its numbers and charts.</p>
+      {worldTotal && (
+        <button type="button" className="trends-link" onClick={onTrends}>
+          World trends <span aria-hidden="true">↗</span>
+        </button>
+      )}
     </section>
   )
 }

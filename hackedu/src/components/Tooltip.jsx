@@ -4,7 +4,7 @@ import { useEffect, useRef } from 'react'
 
 const OFFSET = 14 // px between the pointer and the tooltip
 
-export default function Tooltip({ title }) {
+export default function Tooltip({ title, hint = 'View country report' }) {
   const ref = useRef(null)
 
   useEffect(() => {
@@ -20,7 +20,7 @@ export default function Tooltip({ title }) {
   return (
     <div ref={ref} className={title ? 'tooltip is-visible' : 'tooltip'} role="tooltip" aria-hidden={!title}>
       <div className="tooltip-title">{title}</div>
-      <div className="tooltip-hint">View country report</div>
+      <div className="tooltip-hint">{hint}</div>
     </div>
   )
 }
