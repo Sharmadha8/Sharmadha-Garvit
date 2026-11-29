@@ -1,19 +1,22 @@
 // My listings, live. Each can search for matches again or be closed when nothing is reserved.
 import { useEffect, useState } from 'react'
-import { collection, onSnapshot, orderBy, query, where } from 'firebase/firestore'
+import { collection, onSnapshot, query, where } from 'firebase/firestore'
 import { db } from '../../firebase'
 import { conditionLabel, itemLabel } from '../../exchange/config'
 import { friendlyError } from '../../auth/friendlyErrors'
 
 const STATUS = { open: 'Open', fulfilled: 'Fulfilled', closed: 'Closed' }
+// A just-posted listing has no server time yet; keep it at the top.
+const sortNewestFirst = (list) => list.sort((a, b) => (b.createdAt?.seconds ?? Infinity) - (a.createdAt?.seconds ?? Infinity))
 
 export default function MyListings({ uid, onFindMatches, onClose }) {
   const [state, setState] = useState({ listings: null, error: null })
 
   useEffect(() => {
-    const q = query(collection(db, 'listings'), where('ownerUid', '==', uid), orderBy('createdAt', 'desc'))
+    // One equality filter (no composite index needed); newest first is sorted here.
+    const q = query(collection(db, 'listings'), where('ownerUid', '==', uid))
     return onSnapshot(q,
-      (snapshot) => setState({ listings: snapshot.docs.map((d) => ({ id: d.id, ...d.data() })), error: null }),
+      (snapshot) => setState({ listings: sortNewestFirst(snapshot.docs.map((d) => ({ id: d.id, ...d.data() }))), error: null }),
       (error) => setState({ listings: [], error }))
   }, [uid])
 

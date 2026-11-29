@@ -1607,6 +1607,7 @@ a.text-btn { text-decoration: none; }
   margin-top: 4px;
   border-bottom: 1px solid var(--border);
   overflow-x: auto;
+  overflow-y: hidden; /* no stray vertical scrollbar beside the tabs */
 }
 .exchange-tab {
   padding: 10px 14px;
@@ -1739,3 +1740,8 @@ a.text-btn { text-decoration: none; }
   .thread-back { display: grid; }
   .exchange-topbar .reuse-counter { text-align: left; }
 }
+
+/* Temporary demo placeholders in the Matches tab */
+.placeholder-note { margin: 12px 0 8px; color: var(--text-2); font-size: 13px; }
+.match-list.is-placeholder li { border-style: dashed; opacity: 0.85; }
+.status-pill.is-example { border-color: #ffc89080; color: var(--accent); }

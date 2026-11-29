@@ -1,6 +1,6 @@
 // Listens to the signed-in user's conversations (newest first) and adds up unread messages.
 import { useEffect, useMemo, useState } from 'react'
-import { collection, onSnapshot, orderBy, query, where } from 'firebase/firestore'
+import { collection, onSnapshot, query, where } from 'firebase/firestore'
 import { db } from '../firebase'
 import { useAuth } from '../auth/authContext'
 import { ConversationsContext } from './conversationsContext'
@@ -12,9 +12,15 @@ export default function ConversationsProvider({ children }) {
 
   useEffect(() => {
     if (!uid) return undefined
-    const q = query(collection(db, 'conversations'), where('participantUids', 'array-contains', uid), orderBy('lastMessageAt', 'desc'))
+    // One array-contains filter (no composite index needed); newest first is sorted here.
+    const q = query(collection(db, 'conversations'), where('participantUids', 'array-contains', uid))
     return onSnapshot(q,
-      (snapshot) => setState({ uid, conversations: snapshot.docs.map((d) => ({ id: d.id, ...d.data() })), error: null }),
+      (snapshot) => setState({
+        uid,
+        conversations: snapshot.docs.map((d) => ({ id: d.id, ...d.data() }))
+          .sort((a, b) => (b.lastMessageAt?.seconds ?? Infinity) - (a.lastMessageAt?.seconds ?? Infinity)),
+        error: null,
+      }),
       (error) => setState({ uid, conversations: [], error }))
   }, [uid])
 

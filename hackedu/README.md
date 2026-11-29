@@ -58,7 +58,7 @@ firebase login
 firebase deploy --only firestore
 ```
 
-This deploys `firestore.rules` and the composite indexes in `firestore.indexes.json` (radius search, My listings, Matches, Messages). New indexes take a few minutes to build; until then the matching screens can show an error. A new database in production mode blocks everything until the rules are deployed.
+This deploys `firestore.rules` (and the optional indexes in `firestore.indexes.json`). A new database in production mode blocks everything until the rules are deployed. The app's queries don't need composite indexes: each one filters on a single field (or a geohash range) and sorts in the browser, so the Exchange works as soon as the rules are live.
 
 ## Run with the emulators
 
@@ -164,7 +164,7 @@ Also worth showing: **Sustainability** in the report suggests where to teach a r
 | `stats/global` | `itemsReusedInsteadOfBought`, `itemsReusedTotal`, `lastMatchId`, `updatedAt` | Read: signed-in users. Changes only when a transfer completes, by exactly that transfer's quantity. |
 
 How the pieces fit:
-- **Radius search** (`src/exchange/geoSearch.js`): `geohashQueryBounds` → one query per range (`type`, `item`, `status`, ordered by `geohash`) → merge → drop results outside the circle with `distanceBetween` → nearest first. 1 mile = 1609.34 m.
+- **Radius search** (`src/exchange/geoSearch.js`): `geohashQueryBounds` → one query per range (ordered by `geohash`, which needs only Firestore's automatic index) → merge → keep the wanted type, item and open status → drop results outside the circle with `distanceBetween` → nearest first. 1 mile = 1609.34 m.
 - **Matching rules** (`src/exchange/matching.js`): same item, open, `quantity − quantityReserved > 0`, condition respected (needs-repair only if accepted), never your own listing. A match reserves `min(remaining need, available spare)`.
 - **Transactions** (`src/exchange/exchangeApi.js`): reserve, cancel and complete each run in a Firestore transaction, so one spare can't be over-allocated and a transfer can't be completed twice. The rules re-check the same arithmetic.
 - **Offline**: if a post or message can't reach the database within 10 seconds, the page says so. Firestore still sends it when the connection returns.
@@ -189,3 +189,5 @@ How the pieces fit:
 | Design tokens | `src/styles/theme.css` |
 
 Labels used in the UI: recommendations are a **Planning suggestion**; pilot numbers are **Editable assumptions**; completed transfers are counted separately from planner estimates.
+
+**Temporary for the tech demo:** while a user has no real matches, the Matches tab shows four example matches labelled **Example** (nothing is saved). Turn this off with `SHOW_PLACEHOLDER_MATCHES = false` in `src/exchange/placeholderMatches.js`.

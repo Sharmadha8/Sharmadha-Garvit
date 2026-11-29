@@ -250,7 +250,7 @@ export default function ResourceExchange({ params }) {
           )}
           {tab === 'mine' && <MyListings uid={uid} onFindMatches={findMatchesFor} onClose={close} />}
           {tab === 'matches' && (
-            <MatchesList uid={uid}
+            <MatchesList uid={uid} myOrg={profile.orgName}
               onComplete={(match) => setDialog({ type: 'complete', match })}
               onCancel={(match) => setDialog({ type: 'cancel', match })} />
           )}

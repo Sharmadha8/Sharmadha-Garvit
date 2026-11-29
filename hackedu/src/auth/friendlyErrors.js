@@ -17,6 +17,7 @@ const MESSAGES = {
   'auth/unauthorized-domain': 'Sign-in isn’t allowed from this web address yet.',
   'permission-denied': 'The database refused this request. If you run this project, deploy firestore.rules.',
   unavailable: 'We couldn’t reach the database. Check your connection and try again.',
+  'failed-precondition': 'The database is still being set up. Try again in a few minutes.',
   'deadline-exceeded': 'The database took too long to answer. Try again in a moment.',
 }
 
