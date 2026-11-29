@@ -1114,3 +1114,211 @@
     animation: none;
   }
 }
+
+/* ---------- Resource Exchange (#/exchange) ---------- */
+.exchange-page {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+.exchange-inner {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 28px var(--gutter) 56px;
+}
+.exchange-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+.exchange-header h1 {
+  max-width: 24ch;
+  margin: 8px 0 0;
+  font-size: clamp(26px, 3.4vw, 40px);
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+}
+.demo-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border: 1px solid #ffc89080;
+  border-radius: 999px;
+  color: var(--accent);
+  font: 11px var(--font-mono);
+}
+.toast {
+  min-height: 22px;
+  margin: 14px 0 6px;
+  color: var(--accent);
+  font-size: 13px;
+}
+.reuse-counter {
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+}
+.counter-main {
+  margin: 0;
+  font-size: 18px;
+}
+.counter-main strong {
+  font-size: 26px;
+  font-weight: 500;
+  color: var(--accent);
+}
+.counter-sub {
+  margin: 2px 0 0;
+  color: var(--text-2);
+  font-size: 13px;
+}
+.exchange-forms {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 16px;
+}
+.listing-form {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+}
+.listing-form h2, .exchange-section h2, .confirm-dialog h2 {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 500;
+}
+.form-note {
+  margin: 0;
+  padding: 7px 10px;
+  border-left: 2px solid var(--accent);
+  background: #ffc8900f;
+  color: #e9dccd;
+  font-size: 12.5px;
+}
+.form-field {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.form-field label {
+  color: var(--text-2);
+  font-size: 12.5px;
+}
+.form-field input, .form-field select, .form-field textarea {
+  width: 100%;
+  min-width: 0;
+  padding: 8px 9px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: #0b1424;
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+}
+.form-field textarea { resize: vertical; }
+.form-field [aria-invalid="true"] { border-color: #ff9d8a; }
+.form-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 10px;
+}
+.form-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-2);
+  font-size: 13px;
+}
+.form-check input { width: 16px; height: 16px; accent-color: var(--accent); }
+.listing-form .panel-btn { justify-self: start; }
+.exchange-section {
+  margin-top: 26px;
+}
+.exchange-section h2 { margin-bottom: 10px; }
+.empty {
+  margin: 0;
+  color: var(--label);
+  font-size: 13px;
+}
+.need-card {
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
+  background: #0c1220;
+}
+.need-card + .need-card { margin-top: 10px; }
+.need-card h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 500;
+}
+.need-card header p {
+  margin: 2px 0 10px;
+  color: var(--text-2);
+  font-size: 13px;
+}
+.match-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.match-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 11px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+}
+.match-donor { margin: 0; font-size: 14px; }
+.match-meta { margin: 0; color: var(--text-2); font-size: 12px; }
+.match-distance {
+  color: var(--active);
+  font: 12px var(--font-mono);
+  white-space: nowrap;
+}
+.match-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.exchange-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.plain-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.plain-list li {
+  display: grid;
+  gap: 1px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 14px;
+}
+.confirm-dialog { width: min(420px, calc(100vw - 28px)); }
+.confirm-body p { margin: 10px 0 0; color: var(--text-2); font-size: 14px; }
+.confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 16px;
+}
+@media (max-width: 760px) {
+  .exchange-forms, .exchange-columns { grid-template-columns: 1fr; }
+  .exchange-header { flex-direction: column; align-items: flex-start; }
+  .match-list li { grid-template-columns: 1fr; gap: 6px; }
+  .form-row { grid-template-columns: 1fr; }
+}
