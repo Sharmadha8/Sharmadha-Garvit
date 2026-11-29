@@ -25,3 +25,9 @@ dist-ssr
 
 # Secrets: the Ask EcoScope key lives here
 .env
+
+# Firebase emulator and debug logs
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
+.firebase/

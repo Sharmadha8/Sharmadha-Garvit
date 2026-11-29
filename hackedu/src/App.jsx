@@ -11,6 +11,13 @@ import LayerDock from './components/LayerDock'
 import CountryReport from './components/CountryReport'
 import { CountrySearch, DataNotes, WorldTrends } from './components/ExploreDialog'
 import ResourceExchange from './pages/ResourceExchange'
+import LoginPage from './pages/LoginPage'
+import ProfilePage from './pages/ProfilePage'
+import MessagesPage from './pages/MessagesPage'
+import AccountGate from './auth/AccountGate'
+import { useAuth } from './auth/authContext'
+import { useAuthRedirects } from './auth/useAuthRedirects'
+import { firebaseReady } from './firebase'
 import { exchangeNeedLink, goTo, useHashRoute } from './useHashRoute'
 import { itemSlug } from './exchange/config'
 
@@ -37,7 +44,10 @@ export default function App() {
   const [selection, setSelection] = useState(null)
   const [dialog, setDialog] = useState(null)
   const globeRef = useRef(null)
-  const { route, params: routeParams } = useHashRoute()
+  const { route, params: routeParams, hash } = useHashRoute()
+  const { user, loading: authLoading } = useAuth()
+  // Exchange, Messages and Profile need an account; this sends people to login or setup and back.
+  useAuthRedirects(route, hash)
 
   // Load the map and both data files once. The world headline can be absent.
   useEffect(() => {
@@ -113,9 +123,16 @@ export default function App() {
     <div className="app">
       <Header route={route} onSearch={() => openDialog('search')} onAbout={() => openDialog('about')} />
 
-      {route === 'exchange' ? (
-        <ResourceExchange params={routeParams} />
-      ) : (
+      {route === 'exchange' && (
+        <AccountGate><ResourceExchange params={routeParams} /></AccountGate>
+      )}
+      {route === 'login' && (
+        firebaseReady && !authLoading && !user ? <LoginPage /> : <AccountGate needsProfile={false}><p className="page-status">Signing you in…</p></AccountGate>
+      )}
+      {route === 'profileSetup' && <AccountGate needsProfile={false}><ProfilePage key="setup" mode="setup" /></AccountGate>}
+      {route === 'profile' && <AccountGate><ProfilePage key="edit" mode="edit" /></AccountGate>}
+      {route === 'messages' && <AccountGate><MessagesPage /></AccountGate>}
+      {route === 'globe' && (
         <main className="stage">
           {error && <p className="status">Could not load education data.</p>}
           {!error && !data && <p className="status">Loading the globe…</p>}

@@ -2,16 +2,26 @@
 //   "#/"                                  → the globe
 //   "#/exchange"                          → the Resource Exchange
 //   "#/exchange?need=learning-kits&qty=12" → the Exchange with the "I need" form prefilled
+//   "#/login", "#/profile/setup", "#/profile", "#/messages" → account pages
 // Hash links work with refresh, direct links, and the browser's back/forward buttons.
 // Because the prefill lives in the URL, it can be saved and restored around a login redirect.
 import { useEffect, useMemo, useState } from 'react'
 
 export const ROUTES = { globe: '#/', exchange: '#/exchange' }
 
+// Paths and the route name each one maps to. Anything else is the globe.
+const PATHS = [
+  ['/exchange', 'exchange'],
+  ['/login', 'login'],
+  ['/profile/setup', 'profileSetup'],
+  ['/profile', 'profile'],
+  ['/messages', 'messages'],
+]
+
 // "#/exchange?need=books" → { route: 'exchange', params: URLSearchParams }
 export function parseHash(hash) {
   const [path, query = ''] = hash.replace(/^#/, '').split('?')
-  const route = path.startsWith('/exchange') ? 'exchange' : 'globe'
+  const route = PATHS.find(([prefix]) => path === prefix || path.startsWith(prefix + '/'))?.[1] ?? 'globe'
   return { route, params: new URLSearchParams(query) }
 }
 

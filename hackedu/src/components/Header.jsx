@@ -2,6 +2,7 @@
 // On narrow screens the two action buttons shrink to icons (they keep aria-labels).
 import { Globe, Info, Search } from 'lucide-react'
 import { ROUTES } from '../useHashRoute'
+import UserMenu from './UserMenu'
 
 export default function Header({ route, onSearch, onAbout }) {
   return (
@@ -33,6 +34,7 @@ export default function Header({ route, onSearch, onAbout }) {
           <Info size={16} strokeWidth={1.5} aria-hidden="true" className="header-btn-icon" />
           <span className="header-btn-text">About the data</span>
         </button>
+        <UserMenu />
       </div>
     </header>
   )
