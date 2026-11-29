@@ -30,7 +30,11 @@ Rows with an empty `Code`, or a code starting with `OWID_` (except `OWID_KOS`), 
 | `secondary_girls_per_boy` | secondary_f / secondary_m |
 | `tertiary_women_per_man` | tertiary_f / tertiary_m |
 | `out_of_school_total` | male + female |
-| "latest" value | most recent year with data for that indicator (return the year too) |
+| "latest" value | most recent year with data for that indicator (return the year too). Each indicator picks its own latest year. |
+| `primary_minus_secondary_pts` year | latest single year where all four rates (primary f/m, secondary f/m) exist. The same-year `primary` and `secondary` averages are returned with it. |
+| `rank`, `of` | competition ranking among countries with a value (ties share a rank: 1, 2, 2, 4). `learning_adjusted_years`: highest first. `primary_minus_secondary_pts`: largest first. `of` = number of ranked countries. |
+
+Zero is a valid value; only a blank cell is missing.
 
 ---
 
@@ -48,11 +52,11 @@ One row per country with its latest values. Used for the table and the map.
   {
     "code": "MOZ",
     "name": "Mozambique",
-    "learning_adjusted_years": { "value": 4.47, "year": 2020 },
+    "learning_adjusted_years": { "value": 4.47, "year": 2020, "rank": 160, "of": 174 },
     "no_formal_education_pct": { "value": 54.0, "year": 2020 },
-    "primary_net_enrolment": { "value": 91.5, "year": 2015 },
+    "primary_net_enrolment": { "value": 93.9, "year": 2018 },
     "secondary_net_enrolment": { "value": 19.3, "year": 2015 },
-    "primary_minus_secondary_pts": { "value": 72.2, "year": 2015 },
+    "primary_minus_secondary_pts": { "value": 72.2, "year": 2015, "primary": 91.5, "secondary": 19.3, "rank": 2, "of": 184 },
     "secondary_girls_per_boy": { "value": 1.0, "year": 2015 },
     "tertiary_women_per_man": { "value": 0.9, "year": 2018 },
     "out_of_school": { "total": 2148321, "girls": 1220984, "boys": 927337, "year": 2015 }
