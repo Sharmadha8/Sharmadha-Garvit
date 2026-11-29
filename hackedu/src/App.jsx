@@ -11,7 +11,8 @@ import LayerDock from './components/LayerDock'
 import CountryReport from './components/CountryReport'
 import { CountrySearch, DataNotes, WorldTrends } from './components/ExploreDialog'
 import ResourceExchange from './pages/ResourceExchange'
-import { goTo, useHashRoute } from './useHashRoute'
+import { exchangeNeedLink, goTo, useHashRoute } from './useHashRoute'
+import { itemSlug } from './exchange/config'
 
 // The globe needs WebGL. Without it we still offer search and country reports.
 function browserHasWebGL() {
@@ -35,9 +36,8 @@ export default function App() {
   const [activeLayer, setActiveLayer] = useState(DEFAULT_LAYER)
   const [selection, setSelection] = useState(null)
   const [dialog, setDialog] = useState(null)
-  const [exchangePrefill, setExchangePrefill] = useState(null) // { item, quantity, id } from the planner
   const globeRef = useRef(null)
-  const route = useHashRoute()
+  const { route, params: routeParams } = useHashRoute()
 
   // Load the map and both data files once. The world headline can be absent.
   useEffect(() => {
@@ -89,11 +89,11 @@ export default function App() {
     setSelection({ code, wait })
   }, [shapesByCode, route])
 
-  // Planner → Resource Exchange: close the report and prefill the "I need" form.
-  function findResources(prefill) {
+  // Report → Resource Exchange: close the report and open the Exchange with the
+  // "I need" form prefilled through the URL, e.g. #/exchange?need=books
+  function findResources({ item, quantity }) {
     setSelection(null)
-    setExchangePrefill({ ...prefill, id: Date.now() })
-    goTo('exchange')
+    window.location.hash = exchangeNeedLink(itemSlug(item), quantity)
   }
 
   function resetGlobe() {
@@ -114,7 +114,7 @@ export default function App() {
       <Header route={route} onSearch={() => openDialog('search')} onAbout={() => openDialog('about')} />
 
       {route === 'exchange' ? (
-        <ResourceExchange prefill={exchangePrefill} />
+        <ResourceExchange params={routeParams} />
       ) : (
         <main className="stage">
           {error && <p className="status">Could not load education data.</p>}

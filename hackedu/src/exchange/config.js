@@ -1,11 +1,12 @@
 // Shared lists for the Resource Exchange forms and matching.
 
+// `slug` is the item's name in URLs (#/exchange?need=learning-kits&qty=12).
 export const ITEMS = [
-  { id: 'books', label: 'Books' },
-  { id: 'desks', label: 'Desks' },
-  { id: 'learning_kits', label: 'Learning kits' },
-  { id: 'stationery', label: 'Stationery' },
-  { id: 'science_equipment', label: 'Science equipment' },
+  { id: 'books', slug: 'books', label: 'Books' },
+  { id: 'desks', slug: 'desks', label: 'Desks' },
+  { id: 'learning_kits', slug: 'learning-kits', label: 'Learning kits' },
+  { id: 'stationery', slug: 'stationery', label: 'Stationery' },
+  { id: 'science_equipment', slug: 'science-equipment', label: 'Science equipment' },
 ]
 
 export const CONDITIONS = [
@@ -26,5 +27,7 @@ export const LOCATIONS = [
 ]
 export const OTHER_LOCATION = 'other'
 
+export const itemSlug = (id) => ITEMS.find((item) => item.id === id)?.slug ?? id
+export const itemFromSlug = (slug) => ITEMS.find((item) => item.slug === slug)?.id ?? null
 export const itemLabel = (id) => ITEMS.find((item) => item.id === id)?.label ?? id
 export const conditionLabel = (id) => CONDITIONS.find((condition) => condition.id === id)?.label ?? id

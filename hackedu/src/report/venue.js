@@ -1,6 +1,6 @@
 // Planning suggestion: where to teach sustainability in one country.
-// Pure function: country row in, suggestion out. Thresholds live in config/venueRules.js.
-import { VENUE_RULES, VENUES } from '../config/venueRules'
+// Pure function: country row in, suggestion out. Thresholds live in config/actionRules.js.
+import { VENUE_RULES, VENUES } from '../config/actionRules'
 import { fmt } from '../ask/countryFacts'
 
 const pct = (value) => fmt.number(value) + '%'

@@ -86,7 +86,7 @@ The exchange is a demo: it sends no messages, and every seeded school and donor 
 | Globe, layers, colours | `src/components/GlobeView.jsx`, `src/config/layers.js`, `src/components/LayerDock.jsx` |
 | Routing (`#/`, `#/exchange`) | `src/useHashRoute.js` |
 | Country report | `src/components/CountryReport.jsx`, `src/report/summary.js` |
-| Venue rules (all thresholds) | `src/config/venueRules.js`, `src/report/venue.js` |
+| Retention + venue rules | `src/config/actionRules.js` (all thresholds, wording, links), `src/report/venue.js`, `src/report/retention.js` |
 | Pilot planner | `src/report/planner.js`, `src/components/SustainabilityPanel.jsx` |
 | Ask EcoScope | `server/index.js`, `src/components/AskEcoScope.jsx`, `src/ask/` |
 | Resource Exchange | `src/pages/ResourceExchange.jsx`, logic in `src/exchange/matching.js` |

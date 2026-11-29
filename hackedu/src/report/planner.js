@@ -3,18 +3,18 @@
 
 export const PLANNER_DEFAULTS = { learners: '120', learnersPerKit: '4', kitsOnHand: '18' }
 
-// Whole numbers only. `min` is 1 for counts that must be positive, 0 for kits on hand.
-function readWhole(text, min) {
+// Positive whole numbers only (1, 2, 3 …).
+function readWhole(text) {
   if (!/^\d+$/.test(String(text).trim())) return { error: 'Enter a whole number.' }
   const value = Number(text)
-  if (value < min) return { error: min === 1 ? 'Enter a number above 0.' : 'Enter 0 or more.' }
+  if (value < 1) return { error: 'Enter a number above 0.' }
   return { value }
 }
 
 export function planKits(inputs) {
-  const learners = readWhole(inputs.learners, 1)
-  const learnersPerKit = readWhole(inputs.learnersPerKit, 1)
-  const kitsOnHand = readWhole(inputs.kitsOnHand, 0) // zero kits on hand is a valid answer
+  const learners = readWhole(inputs.learners)
+  const learnersPerKit = readWhole(inputs.learnersPerKit)
+  const kitsOnHand = readWhole(inputs.kitsOnHand)
 
   const errors = {}
   if (learners.error) errors.learners = learners.error

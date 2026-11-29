@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ArrowRightLeft, Check, RotateCcw, X } from 'lucide-react'
 import ListingForm from '../components/exchange/ListingForm'
 import ConfirmDialog from '../components/exchange/ConfirmDialog'
-import { conditionLabel, itemLabel } from '../exchange/config'
+import { conditionLabel, itemFromSlug, itemLabel } from '../exchange/config'
 import {
   availableStock, cancelMatch, completeMatch, connect, createListing, findMatches, remainingNeed, reuseCounts,
 } from '../exchange/matching'
@@ -14,7 +14,18 @@ import { loadExchange, saveExchange, seedExchange } from '../exchange/storage'
 const newId = (prefix) => `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`
 const km = (distance) => (distance == null ? 'Distance unavailable' : `${Math.round(distance).toLocaleString('en')} km`)
 
-export default function ResourceExchange({ prefill }) {
+// Read the "I need" prefill from the URL: ?need=<item slug>&qty=<whole number>.
+// Unknown items or bad quantities are ignored rather than guessed.
+function prefillFromParams(params) {
+  const item = itemFromSlug(params?.get('need'))
+  if (!item) return null
+  const qty = params.get('qty')
+  return { item, quantity: /^\d+$/.test(qty ?? '') && Number(qty) > 0 ? qty : '' }
+}
+
+export default function ResourceExchange({ params }) {
+  const prefill = prefillFromParams(params)
+  const prefillKey = params?.toString() || 'none'
   const [state, setState] = useState(loadExchange)
   const [confirm, setConfirm] = useState(null) // { type: 'connect' | 'complete', ... }
   const [toast, setToast] = useState('')
@@ -70,7 +81,7 @@ export default function ResourceExchange({ prefill }) {
     notify('Demo data reset.')
   }
 
-  const needNote = prefill && `Prefilled from the reuse pilot planner: ${prefill.quantity} ${itemLabel(prefill.item).toLowerCase()}. Add the school and location.`
+  const needNote = prefill && `Prefilled from the country report: ${prefill.quantity ? prefill.quantity + ' ' : ''}${itemLabel(prefill.item).toLowerCase()}. Add the school and location.`
 
   return (
     <main className="exchange-page">
@@ -96,8 +107,8 @@ export default function ResourceExchange({ prefill }) {
 
         {/* Forms */}
         <div className="exchange-forms">
-          <ListingForm key={prefill?.id ?? 'need'} kind="need" note={needNote}
-            initial={prefill ? { item: prefill.item, quantity: String(prefill.quantity) } : undefined}
+          <ListingForm key={prefillKey} kind="need" note={needNote}
+            initial={prefill ? { item: prefill.item, quantity: prefill.quantity } : undefined}
             onSubmit={(form) => postListing('need', form)} />
           <ListingForm kind="spare" onSubmit={(form) => postListing('spare', form)} />
         </div>

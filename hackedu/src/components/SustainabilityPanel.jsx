@@ -55,7 +55,6 @@ export default function SustainabilityPanel({ country, name, onFindResources }) 
     <div className="report-panel-body sustainability">
       {/* A. Where to teach sustainability */}
       <section aria-labelledby="venue-title">
-        <p className="panel-tag">Planning suggestion</p>
         <h4 id="venue-title" className="panel-heading">Where to teach sustainability: {venue.title}</h4>
         {venue.reasons.map((reason) => <p key={reason}>{reason}</p>)}
         <p><strong>Activity (SDG 12):</strong> {venue.activity}</p>
@@ -77,7 +76,7 @@ export default function SustainabilityPanel({ country, name, onFindResources }) 
 
       {/* B. Reuse pilot planner */}
       <section aria-labelledby="planner-title">
-        <p className="panel-tag">Editable assumption</p>
+        <p className="panel-tag">Editable assumptions</p>
         <h4 id="planner-title" className="panel-heading">Reuse pilot planner</h4>
         <p className="panel-note">Example defaults: 120 learners, 4 learners per kit, 18 usable kits. Change them for your pilot.</p>
         <div className="planner-grid">

@@ -44,7 +44,21 @@ export default function CountryReport({ country, shape, code, onClose, onShowRet
   const name = country?.name ?? shape?.__name ?? code
   // Which panel is open under the two buttons: 'retention', 'sustainability' or null.
   const [panel, setPanel] = useState(null)
+  // The buttons are a disclosure: focus stays on the button that was pressed.
   const togglePanel = (id) => setPanel((current) => (current === id ? null : id))
+  // A link inside one panel that opens the other ("Plan it in Sustainability") moves
+  // focus to the new panel's heading, so keyboard and screen-reader users land there.
+  const panelHeading = useRef(null)
+  const focusPanelOnOpen = useRef(false)
+  function switchToPanel(id) {
+    focusPanelOnOpen.current = true
+    setPanel(id)
+  }
+  useEffect(() => {
+    if (!focusPanelOnOpen.current || !panel) return
+    focusPanelOnOpen.current = false
+    panelHeading.current?.focus()
+  }, [panel])
 
   useEffect(() => {
     const element = dialog.current
@@ -133,14 +147,17 @@ export default function CountryReport({ country, shape, code, onClose, onShowRet
         </div>
 
         {panel === 'retention' && (
-          <section id="panel-retention" className="report-glass report-panel" aria-label="Retention">
-            <h3>Retention: primary to secondary</h3>
-            <RetentionPanel country={country} onShowOnGlobe={onShowRetentionLayer} />
+          <section id="panel-retention" className="report-glass report-panel" aria-labelledby="panel-retention-title">
+            <p className="panel-tag">Planning suggestion</p>
+            <h3 id="panel-retention-title" ref={panelHeading} tabIndex={-1}>Why are kids leaving, and what can help?</h3>
+            <RetentionPanel country={country} name={name} onFindItem={onFindResources}
+              onOpenPanel={switchToPanel} onShowOnGlobe={onShowRetentionLayer} />
           </section>
         )}
         {panel === 'sustainability' && (
-          <section id="panel-sustainability" className="report-glass report-panel" aria-label="Sustainability">
-            <h3>Sustainability (SDG 12)</h3>
+          <section id="panel-sustainability" className="report-glass report-panel" aria-labelledby="panel-sustainability-title">
+            <p className="panel-tag">Planning suggestion</p>
+            <h3 id="panel-sustainability-title" ref={panelHeading} tabIndex={-1}>Plan a reuse lesson and source materials.</h3>
             <SustainabilityPanel country={country} name={name} onFindResources={onFindResources} />
           </section>
         )}
