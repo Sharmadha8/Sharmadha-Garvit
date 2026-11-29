@@ -8,6 +8,9 @@ function ExploreDialog({ title, children, onClose, wide = false }) {
   useEffect(() => {
     const element = dialog.current
     element.showModal()
+    // showModal() focuses the first button (the close X). Move focus to the field marked
+    // data-autofocus instead, so keyboard users can type straight away.
+    element.querySelector('[data-autofocus]')?.focus()
     return () => element.close()
   }, [])
 
@@ -39,7 +42,7 @@ export function CountrySearch({ countries, onSelect, onClose }) {
     <ExploreDialog title="Find a country" onClose={onClose}>
       <form onSubmit={submit}>
         <input className="country-query" aria-label="Search by country name or code"
-          placeholder="Country name or code" value={query} onChange={(event) => setQuery(event.target.value)} autoFocus />
+          placeholder="Country name or code" value={query} onChange={(event) => setQuery(event.target.value)} data-autofocus />
       </form>
       <div className="country-matches">
         {matches.map((country) => (

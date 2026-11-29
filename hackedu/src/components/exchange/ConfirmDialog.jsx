@@ -8,6 +8,8 @@ export default function ConfirmDialog({ title, children, actions, onCancel }) {
   useEffect(() => {
     const element = dialog.current
     element.showModal()
+    // Focus the main action (not the first button) once the dialog is open.
+    element.querySelector('[data-autofocus]')?.focus()
     return () => element.close()
   }, [])
 
@@ -20,7 +22,7 @@ export default function ConfirmDialog({ title, children, actions, onCancel }) {
         <button type="button" className="panel-btn" onClick={onCancel}>Cancel</button>
         {actions.map((action) => (
           <button key={action.label} type="button" className={action.primary ? 'panel-btn is-primary' : 'panel-btn'}
-            onClick={action.onClick} autoFocus={action.primary}>
+            onClick={action.onClick} data-autofocus={action.primary || undefined}>
             {action.label}
           </button>
         ))}
