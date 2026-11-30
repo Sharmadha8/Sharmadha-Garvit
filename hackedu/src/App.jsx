@@ -3,7 +3,6 @@
 // country first, then the report (and its blurred backdrop) appears. Direct links and Back work.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import './App.css'
-import { getCountries } from './api/countries'
 import { getCountryShapes } from './api/geo'
 import { getAnalysis, getCountryStats, getFindings } from './api/data'
 import { buildLayerContext, DEFAULT_LAYER } from './config/layers'
@@ -26,8 +25,7 @@ import AccountGate from './auth/AccountGate'
 import { useAuth } from './auth/authContext'
 import { useAuthRedirects } from './auth/useAuthRedirects'
 import { firebaseReady } from './firebase'
-import { countryLink, exchangeNeedLink, navigate, useHashRoute } from './useHashRoute'
-import { itemSlug } from './exchange/config'
+import { countryLink, navigate, useHashRoute } from './useHashRoute'
 
 // The 3D globe needs WebGL. Without it (or on small screens) Explore shows a flat map instead.
 function browserHasWebGL() {
@@ -70,12 +68,11 @@ export default function App() {
   useAuthRedirects(route, hash)
 
   // Load everything once: map shapes, latest figures, models and findings.
-  // (countries.json is the older shape the country report still reads.)
   useEffect(() => {
     let cancelled = false
-    Promise.all([getCountries(), getCountryShapes(), getCountryStats(), getAnalysis(), getFindings()])
-      .then(([countries, features, stats, analysis, findings]) => {
-        if (!cancelled) setData({ countries, features, stats, analysis, findings })
+    Promise.all([getCountryShapes(), getCountryStats(), getAnalysis(), getFindings()])
+      .then(([features, stats, analysis, findings]) => {
+        if (!cancelled) setData({ features, stats, analysis, findings })
       })
       .catch((loadError) => { if (!cancelled) setError(loadError) })
     return () => { cancelled = true }
@@ -93,7 +90,6 @@ export default function App() {
     return () => window.removeEventListener('keydown', handleKey)
   }, [])
 
-  const countriesByCode = useMemo(() => new Map((data?.countries ?? []).map((country) => [country.code, country])), [data])
   const shapesByCode = useMemo(() => new Map((data?.features ?? []).map((shape) => [shape.__code, shape])), [data])
   const layerContext = useMemo(() => (data ? buildLayerContext(data.stats, data.analysis) : null), [data])
   const countryCode = route === 'country' ? routeCode : null
@@ -131,11 +127,11 @@ export default function App() {
     }
   }, [])
 
-  // Report → Exchange with the "I need" form prefilled through the URL, e.g. #/exchange?need=books
-  function findResources({ item, quantity }) {
+  // Report buttons (Open Tracker, Find materials …) leave the report for another page.
+  const leaveReport = useCallback((target) => {
     openedInApp.current = false
-    navigate(exchangeNeedLink(itemSlug(item), quantity))
-  }
+    navigate(target)
+  }, [])
 
   const onGlobeReady = useCallback(() => setGlobeReady(true), [])
   const explore = route === 'globe' || route === 'country'
@@ -184,10 +180,12 @@ export default function App() {
       )}
 
       {reportCode && (
-        <CountryReport key={`${reportCode}-${visit}`} country={countriesByCode.get(reportCode)} shape={shapesByCode.get(reportCode)}
-          code={reportCode} onClose={closeReport}
-          onShowRetentionLayer={() => { setActiveLayer('drop'); closeReport() }}
-          onFindResources={findResources} />
+        <CountryReport key={`${reportCode}-${visit}`} code={reportCode}
+          country={layerContext.statsByCode.get(reportCode)} shape={shapesByCode.get(reportCode)}
+          type={layerContext.types[layerContext.typeByCode[reportCode]] ?? null}
+          outlook={layerContext.outlookByCode[reportCode] ?? null}
+          forecastError={data.analysis.outlook.backtest.mae}
+          onClose={closeReport} onNavigate={leaveReport} />
       )}
       {dialog === 'search' && <CountrySearch countries={data?.stats ?? []} onSelect={selectCountry} onClose={() => setDialog(null)} />}
       {dialog === 'about' && <HowWeAnalyzed analysis={data?.analysis} findings={data?.findings} onClose={() => setDialog(null)} />}

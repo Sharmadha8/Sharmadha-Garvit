@@ -11,7 +11,6 @@ Outputs (hackedu/public/data/):
   analysis.json        Model 1 (country types), Model 2 (2030 outlook + backtest), Model 3 (world projection)
   findings.json        findings 1-6, every number computed here, with sample sizes
   world.json           World rows (out of school, enrolment, no schooling) + learning groups
-  countries.json, series.json   LEGACY shapes still read by the current UI (removed once the UI moves over)
 
 Rules: a blank cell is missing, zero is a real value; every figure keeps its year; the latest valid
 observation is chosen per indicator, independently; figures older than 2010 get isStale: true.
@@ -441,6 +440,8 @@ findings = {
 # ---------------------------------------------------------------------------
 
 OUT.mkdir(parents=True, exist_ok=True)
+for old_file in ("countries.json", "series.json"):   # older output names, no longer used
+    (OUT / old_file).unlink(missing_ok=True)
 write_json(OUT / "country-stats.json", list(stats.values()))
 
 series_dir = OUT / "series"
@@ -498,36 +499,6 @@ write_json(OUT / "world.json", {
                                        for name, rows in groups.dropna(subset=["learning"]).sort_values("year").groupby("name")},
     "out_of_school_projection": world_projection,
 })
-
-
-# LEGACY files for the current UI (same numbers, old field names). Removed once the UI moves over.
-def legacy(s):
-    as_old = lambda f: {"value": f["value"], "year": f["year"]} if f else None
-    gap = s["gap"]
-    return {
-        "code": s["code"], "name": s["name"],
-        "learning_adjusted_years": {**as_old(s["learningYears"]), "rank": s["learningYears"]["rank"], "of": s["learningYears"]["of"]} if s["learningYears"] else None,
-        "no_formal_education_pct": as_old(s["noSchoolingPct"]),
-        "primary_net_enrolment": as_old(s["primary"]),
-        "secondary_net_enrolment": as_old(s["secondary"]),
-        "primary_minus_secondary_pts": {"value": gap["value"], "year": gap["year"], "primary": gap["primary"], "secondary": gap["secondary"], "rank": gap["rank"], "of": gap["of"]} if gap else None,
-        "secondary_girls_per_boy": as_old(s["girlsPerBoySecondary"]),
-        "tertiary_women_per_man": as_old(s["girlsPerBoyTertiary"]),
-        "out_of_school": {"total": s["outOfSchool"]["value"], "girls": s["outOfSchool"]["girls"], "boys": s["outOfSchool"]["boys"], "year": s["outOfSchool"]["year"]} if s["outOfSchool"] else None,
-    }
-
-
-write_json(OUT / "countries.json", [legacy(s) for s in stats.values()])
-legacy_series = {}
-for code, rows in panel.groupby("code"):
-    legacy_series[code] = {
-        "out_of_school": [{"year": int(r["year"]), "total": int(r["oos_total"]), "boys": int(r["oos_boys"]), "girls": int(r["oos_girls"])} for _, r in rows.iterrows() if pd.notna(r["oos_total"])],
-        "enrolment": [{"year": int(r["year"]), **point(r, {"primary_f": "primary_f", "primary_m": "primary_m", "secondary_f": "secondary_f", "secondary_m": "secondary_m", "tertiary_f": "tertiary_f", "tertiary_m": "tertiary_m"})}
-                      for _, r in rows.iterrows() if pd.notna(r[["primary_f", "secondary_f", "tertiary_f", "primary_m", "secondary_m", "tertiary_m"]]).any()],
-        "learning_adjusted_years": [{"year": int(r["year"]), "value": num(r["learning"])} for _, r in rows.iterrows() if pd.notna(r["learning"])],
-        "no_formal_education_pct": [{"year": int(r["year"]), "value": num(r["no_schooling"])} for _, r in rows.iterrows() if pd.notna(r["no_schooling"])],
-    }
-write_json(OUT / "series.json", legacy_series)
 
 
 # ---------------------------------------------------------------------------

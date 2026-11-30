@@ -184,5 +184,12 @@ The frontend reads these from `hackedu/public/data/`. Field rules: every figure 
 ### `world.json`
 `out_of_school_world`, `enrolment_world`, `no_formal_education_pct_world`, `learning_adjusted_years_groups`, `out_of_school_projection` (= `analysis.worldProjection`).
 
-### Legacy (still read by the current UI; removed when the UI moves to the files above)
-`countries.json` and `series.json` keep the shapes documented under `GET /api/countries` and `GET /api/countries/{code}`.
+### `POST /api/action-plan` (Node server, `hackedu/server/index.js`)
+Request `{ "countryCode": "MOZ" }`. Response:
+```json
+{ "plan": { "mainProblem": "…", "whyItMatters2030": "…", "retentionFocus": ["…"],
+            "sustainabilityLesson": { "venue": "…", "activity": "…", "handoff": "…" },
+            "materialsNeeded": ["…"], "citations": ["Primary net enrolment (same year as the drop): 91.5% (2015)"] },
+  "source": "ai", "model": "gemma-4-31b-it" }
+```
+`source` is `"rules"` (with `note`) when no key is set, the model fails, times out (~20 s) or returns numbers that aren't in the country's data. The model only receives that one country's figures, type, outlook and venue result; never student data. `400` for an unknown country code.

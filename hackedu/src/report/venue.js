@@ -1,16 +1,17 @@
 // Planning suggestion: where to teach sustainability in one country.
-// Pure function: country row in, suggestion out. Thresholds live in config/actionRules.js.
-import { VENUE_RULES, VENUES } from '../config/actionRules'
-import { fmt } from '../ask/countryFacts'
+// Pure function: country figures (country-stats.json) in, suggestion out.
+// Thresholds live in config/actionRules.js. Also used by the action-plan server.
+import { VENUE_RULES, VENUES } from '../config/actionRules.js'
+import { fmt } from './format.js'
 
-const pct = (value) => fmt.number(value) + '%'
+const pct = fmt.pct
 
 export function suggestVenue(country) {
-  const gap = country?.primary_minus_secondary_pts
-  const primary = country?.primary_net_enrolment
-  const secondary = country?.secondary_net_enrolment
-  const noSchooling = country?.no_formal_education_pct
-  const learning = country?.learning_adjusted_years
+  const gap = country?.gap
+  const primary = country?.primary
+  const secondary = country?.secondary
+  const noSchooling = country?.noSchoolingPct
+  const learning = country?.learningYears
   const { endOfPrimary, community, inClass } = VENUE_RULES
 
   // Each check records whether it matched, so the "How this was suggested" list can show all of them.
@@ -19,13 +20,13 @@ export function suggestVenue(country) {
   // 1. End of primary: most children start primary, but many are not in secondary (same year).
   const rule1 = gap != null && gap.primary >= endOfPrimary.minPrimary && gap.value >= endOfPrimary.minGap
   checks.push({
-    rule: `1. End of primary: primary ≥ ${endOfPrimary.minPrimary}% and gap ≥ ${endOfPrimary.minGap} pp (same year)`,
-    result: gap ? `${pct(gap.primary)} primary, ${fmt.number(gap.value)} pp gap (${gap.year})` : 'No same-year enrolment data',
+    rule: `1. End of primary: primary ≥ ${endOfPrimary.minPrimary}% and drop ≥ ${endOfPrimary.minGap} points (same year)`,
+    result: gap ? `${pct(gap.primary)} primary, ${fmt.number(gap.value)}-point drop (${gap.year})` : 'No same-year enrolment data',
     matched: rule1,
   })
   if (rule1) {
     return result('end_of_primary', checks, [
-      `In ${gap.year}, ${pct(gap.primary)} of primary-age children were enrolled in primary school, but ${pct(gap.secondary)} of secondary-age young people were in secondary school, a ${fmt.number(gap.value)} percentage-point gap.`,
+      `In ${gap.year}, ${pct(gap.primary)} of primary-age children were enrolled in primary school, but ${pct(gap.secondary)} of secondary-age young people were in secondary school, a ${fmt.number(gap.value)}-point drop.`,
       'Teaching it before primary ends reaches learners who may not continue to secondary.',
     ])
   }

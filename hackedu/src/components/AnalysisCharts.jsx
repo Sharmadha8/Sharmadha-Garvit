@@ -1,6 +1,4 @@
-import { useEffect, useState } from 'react'
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { getSeries } from '../api/countries'
 import { formatValue } from '../config/layers'
 
 const compact = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 })
@@ -47,49 +45,25 @@ function TrendChart({ title, description, records, field, unit = '', unitLabel }
           ? <>Reported value was <strong>{formatValue(first.value, unit)}</strong> in {first.year} and <strong>{formatValue(last.value, unit)}</strong> in {last.year}.</>
           : first
             ? <>One reported year. <strong>{formatValue(first.value, unit)}</strong> in {first.year}.</>
-            : 'No data.'}
+            : 'No data'}
       </figcaption>
     </figure>
   )
 }
 
-export function WorldCharts({ world }) {
-  return (
-    <div className="world-charts">
-      <TrendChart title="Out of school worldwide" field="total" records={world?.out_of_school_world}
-        unitLabel="Unit: children and youth (count) · World series"
-        description="The number of school-age children and young people outside formal schooling." />
-      <TrendChart title="People with no formal schooling" field="value" unit="%" records={world?.no_formal_education_pct_world}
-        unitLabel="Unit: % of population · World series"
-        description="The share of the whole population with no formal education. Earlier values are historical estimates." />
-    </div>
-  )
-}
+// Country trends under the report cards (series/{CODE}.json). A single observation shows as a
+// dated value; missing shows "No data". The report loads the series and passes it in.
+export function CountryTrends({ series, error }) {
+  if (error) return <p className="trend-message">Could not load this country’s trends. The figures above still apply.</p>
+  if (!series) return <p className="trend-message" role="status">Loading country trends…</p>
 
-export function CountryTrends({ code }) {
-  const [result, setResult] = useState(null)
-
-  useEffect(() => {
-    let cancelled = false
-    getSeries(code)
-      .then((series) => {
-        if (!cancelled) setResult({ series })
-      })
-      .catch(() => {
-        if (!cancelled) setResult({ error: true })
-      })
-    return () => { cancelled = true }
-  }, [code])
-
-  if (!result) return <p className="trend-message" role="status">Loading country trends…</p>
-  if (result.error) return <p className="trend-message">Could not load country trends.</p>
-
+  const outOfSchool = series.years.map((year) => ({ year: year.year, total: year.outOfSchool?.total ?? null }))
   return (
     <div className="country-trends">
-      <TrendChart title="Out of school over time" field="total" records={result.series?.out_of_school}
+      <TrendChart title="Out of school over time" field="total" records={outOfSchool}
         description="How many school-age children and young people were out of school in each reporting year." />
-      <TrendChart title="Learning over time" field="value" unit=" years" records={result.series?.learning_adjusted_years}
-        description="Estimated years of schooling, adjusted for how much students learned." />
+      <TrendChart title="Learning over time" field="learningYears" unit=" years" records={series.years}
+        description="Learning-adjusted years of school: years in school, adjusted for how much students learned." />
     </div>
   )
 }

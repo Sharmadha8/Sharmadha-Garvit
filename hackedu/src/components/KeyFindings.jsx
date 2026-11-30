@@ -10,8 +10,9 @@ const tipStyle = { background: '#111b2c', border: '1px solid #54637b', borderRad
 const millions = (value) => (value / 1e6).toFixed(1)
 const rho = (value) => value.toFixed(2).replace('-', '−')
 // Short axis labels so long names ("Central African Republic") don't wrap and overlap.
+const NO_BREAK_SPACE = String.fromCharCode(160)
 // Non-breaking spaces stop the chart library from wrapping a name onto two lines.
-const shortName = (name) => (name.length > 13 ? name.slice(0, 12) + '…' : name).replace(/ /g, ' ')
+const shortName = (name) => (name.length > 13 ? name.slice(0, 12) + '…' : name).replace(/ /g, NO_BREAK_SPACE)
 
 function FindingCard({ number, title, sentence, note, children }) {
   return (

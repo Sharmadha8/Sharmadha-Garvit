@@ -1878,3 +1878,85 @@ a.text-btn { text-decoration: none; }
 /* Intro stat line: readable size for a full sentence */
 .intro-figure strong { font-size: clamp(16px, 1.55vw, 21px); line-height: 1.3; }
 .intro-figure figcaption { max-width: 34ch; }
+
+/* ---------- Country report (Phase 3): badges, outlook card, action plan ---------- */
+.report-badges { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.badge-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border: 1px solid #c6d8ee45;
+  border-radius: 999px;
+  background: #0b14244d;
+  color: #e7eef8;
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+.badge-pill.is-type-not_reaching, .badge-pill.is-stalled { border-color: #e5675f99; }
+.badge-pill.is-type-enrols_then_loses, .badge-pill.is-too_slow { border-color: #f0a54b99; }
+.badge-pill.is-type-uneven { border-color: #e9d06b99; }
+.badge-pill.is-type-on_track, .badge-pill.is-on_track { border-color: #5fbf8f99; }
+.report-empty { margin: 0 0 12px; color: var(--text-2); }
+.report-metric-label .stale-tag { margin-left: 6px; }
+
+.outlook-card { grid-column: span 2; display: grid; align-content: start; gap: 6px; }
+.outlook-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; }
+.outlook-head h3 { margin: 0; }
+.outlook-forecast { margin: 0; color: #f0f5fd; font-size: 22px; font-weight: 500; }
+.outlook-forecast span { color: var(--text-2); font-size: 13px; font-weight: 400; }
+.outlook-plot { height: 170px; }
+.outlook-pace { margin: 0; color: #d3deec; font-size: 13px; }
+.outlook-pace strong { color: #f0f5fd; font-weight: 500; }
+.outlook-empty { margin: 0; color: var(--text-2); font-size: 13px; }
+
+.action-plan-start { display: grid; justify-items: start; gap: 6px; margin-top: 14px; }
+.action-plan-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: var(--radius-group);
+  background: var(--accent);
+  color: var(--accent-text);
+  font-size: 16px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background var(--fast) var(--ease);
+}
+.action-plan-btn:hover { background: #ffd5a8; }
+.action-plan-btn:disabled { opacity: 0.75; cursor: progress; }
+.action-plan-card { margin-top: 14px; display: grid; gap: 4px; }
+.action-plan-card h3 { margin: 2px 0 0; font-size: 19px; }
+.action-plan-card h4 { margin: 12px 0 2px; color: #f0f5fd; font-size: 14px; font-weight: 500; }
+.action-plan-card p { margin: 0; color: #d3deec; font-size: 13.5px; line-height: 1.5; }
+.action-plan-card ul { margin: 0; padding-left: 18px; color: #d3deec; font-size: 13.5px; line-height: 1.5; }
+.action-plan-card > .panel-tag { justify-self: start; }
+.plan-source { color: var(--accent) !important; font: 11.5px var(--font-mono) !important; }
+.plan-source.is-rules { color: var(--text-2) !important; }
+.plan-citations ul { color: var(--text-2); font-size: 12px; }
+.plan-actions { margin-top: 12px; }
+
+@media (max-width: 750px) {
+  .outlook-card { grid-column: 1 / -1; }
+}
+@media (max-width: 500px) {
+  .outlook-card { grid-column: auto; }
+  .action-plan-btn { width: 100%; justify-content: center; }
+}
+
+/* Print / Save as PDF: only the action plan. */
+@media print {
+  body * { visibility: hidden !important; }
+  .action-plan-card, .action-plan-card * { visibility: visible !important; }
+  .action-plan-card {
+    position: fixed; inset: 0; margin: 0; padding: 24px;
+    background: #fff !important; color: #111 !important; border: 0 !important; box-shadow: none !important;
+    backdrop-filter: none !important; animation: none !important;
+  }
+  .action-plan-card p, .action-plan-card li, .action-plan-card h3, .action-plan-card h4 { color: #111 !important; }
+  .action-plan-card .plan-actions { display: none !important; }
+  .country-report::backdrop { background: #fff !important; backdrop-filter: none !important; }
+}

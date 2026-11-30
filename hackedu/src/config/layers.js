@@ -26,8 +26,10 @@ const number = new Intl.NumberFormat('en', { maximumFractionDigits: 1 })
 const plain = new Intl.NumberFormat('en', { maximumFractionDigits: 2 })
 
 // Shared formatter for the report: "No data" for missing values, otherwise the number + unit.
+// Ratios (no unit) keep 2 decimals; %, points and years show 1, matching the sentences.
 export function formatValue(value, unit = '') {
-  return value == null ? 'No data' : plain.format(value) + unit
+  if (value == null) return 'No data'
+  return (unit ? number : plain).format(value) + unit
 }
 const compact = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 })
 
