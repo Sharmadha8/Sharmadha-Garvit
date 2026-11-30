@@ -218,3 +218,27 @@ Enforced by `hackedu/firestore.rules`. Only organisation, role, place name and r
 | `lat`, `lng` | number | Exact position, never shown to others |
 | `geohash` | string | For radius search |
 | `email` | string | Empty for demo accounts |
+
+## Firestore: Transition Tracker (Phase 5)
+
+Owner only: nobody else can read or write a class or its students. Never sent to the AI endpoint.
+
+`classes/{classId}`: `ownerUid`, `name` (1–60), `grade` (0–30), `isDemo` (bool, demo class only), `createdAt`.
+
+`classes/{classId}/students/{id}`
+
+| Field | Values |
+|---|---|
+| `ownerUid` | the teacher's uid |
+| `label` | code or first name, one word, 1–24 characters (no full names) |
+| `gender` | `girl` \| `boy` |
+| `attendance` | whole number 0–100 (% of days, last 30 days) |
+| `previousAttendance` | whole number 0–100 or `null` (the value before the last edit) |
+| `ageForGrade` | `on_age` \| `one_older` \| `two_plus` |
+| `test` | `pass` \| `borderline` \| `fail` |
+| `reading` | `none` \| `letters` \| `words` \| `sentences` \| `stories` |
+| `reason` | `null` or one of `cost`, `family_work`, `marriage_pregnancy`, `distance`, `illness`, `learning`, `safety`, `other` (fixed list, no free text) |
+| `status` | `active` \| `back_on_track` |
+| `order`, `createdAt`, `updatedAt` | list order and timestamps |
+
+Flags ("Needs a check-in") are computed in the browser from `src/config/trackerRules.js` and are not stored.

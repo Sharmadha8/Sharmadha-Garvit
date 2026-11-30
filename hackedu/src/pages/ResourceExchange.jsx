@@ -18,7 +18,7 @@ import ResultsList from '../components/exchange/ResultsList'
 import MyListings from '../components/exchange/MyListings'
 import MatchesList from '../components/exchange/MatchesList'
 import ContactDialog from '../components/exchange/ContactDialog'
-import ConfirmDialog from '../components/exchange/ConfirmDialog'
+import ConfirmDialog from '../components/ConfirmDialog'
 
 const TABS = [
   { id: 'need', label: 'I need' },

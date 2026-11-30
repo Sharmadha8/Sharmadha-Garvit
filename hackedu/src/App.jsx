@@ -139,7 +139,7 @@ export default function App() {
     <div className="app">
       <Header route={route} onSearch={() => setDialog('search')} onAbout={() => setDialog('about')} />
 
-      {route === 'tracker' && <AccountGate><TrackerPage /></AccountGate>}
+      {route === 'tracker' && <AccountGate><TrackerPage params={routeParams} /></AccountGate>}
       {route === 'exchange' && <AccountGate><ResourceExchange params={routeParams} /></AccountGate>}
       {route === 'login' && (
         firebaseReady && !authLoading && !user ? <LoginPage /> : <AccountGate needsProfile={false}><p className="page-status">Signing you in…</p></AccountGate>

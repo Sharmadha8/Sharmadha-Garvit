@@ -68,6 +68,58 @@ service cloud.firestore {
       }
     }
 
+    // ---------- classes/{classId} and students: Transition Tracker ----------
+    // Owner only: nobody else can read or write a class or its students.
+    // Students carry ownerUid too, so reads and deletes need no extra lookups.
+    function validClass(d) {
+      return d.keys().hasOnly(['ownerUid', 'name', 'grade', 'isDemo', 'createdAt'])
+        && d.ownerUid == request.auth.uid
+        && shortString(d.name, 1, 60)
+        && shortString(d.grade, 0, 30)
+        && (!('isDemo' in d) || d.isDemo is bool);
+    }
+
+    function attendanceValue(v) {
+      return v is int && v >= 0 && v <= 100;
+    }
+
+    function validStudent(d) {
+      return d.keys().hasOnly(['ownerUid', 'label', 'gender', 'attendance', 'previousAttendance', 'ageForGrade',
+                               'test', 'reading', 'reason', 'status', 'order', 'createdAt', 'updatedAt'])
+        && d.keys().hasAll(['ownerUid', 'label', 'gender', 'attendance', 'ageForGrade', 'test', 'reading', 'status'])
+        && d.ownerUid == request.auth.uid
+        // A code or first name: one word, never a full name.
+        && shortString(d.label, 1, 24) && !d.label.matches('.*\\s.*')
+        && d.gender in ['girl', 'boy']
+        && attendanceValue(d.attendance)
+        && (!('previousAttendance' in d) || d.previousAttendance == null || attendanceValue(d.previousAttendance))
+        && d.ageForGrade in ['on_age', 'one_older', 'two_plus']
+        && d.test in ['pass', 'borderline', 'fail']
+        && d.reading in ['none', 'letters', 'words', 'sentences', 'stories']
+        // Fixed reasons only: no free text for sensitive details.
+        && (!('reason' in d) || d.reason == null
+            || d.reason in ['cost', 'family_work', 'marriage_pregnancy', 'distance', 'illness', 'learning', 'safety', 'other'])
+        && d.status in ['active', 'back_on_track']
+        && (!('order' in d) || d.order is number);
+    }
+
+    match /classes/{classId} {
+      allow read, delete: if signedIn() && resource.data.ownerUid == request.auth.uid;
+      allow create: if signedIn() && validClass(request.resource.data);
+      allow update: if signedIn() && resource.data.ownerUid == request.auth.uid
+        && validClass(request.resource.data);
+
+      match /students/{studentId} {
+        allow read, delete: if signedIn() && resource.data.ownerUid == request.auth.uid;
+        // Writes must go into a class the user owns (checked after the write, so a new class
+        // and its students can be created in one batch, as the demo does).
+        allow create, update: if signedIn()
+          && validStudent(request.resource.data)
+          && (resource == null || resource.data.ownerUid == request.auth.uid)
+          && getAfter(docPath('classes', classId)).data.ownerUid == request.auth.uid;
+      }
+    }
+
     // ---------- listings/{id} ----------
     function validListing(d) {
       return d.keys().hasOnly(['ownerUid', 'ownerOrg', 'type', 'item', 'quantity', 'quantityReserved',

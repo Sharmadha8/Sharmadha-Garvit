@@ -6,7 +6,7 @@
 import { initializeApp } from 'firebase/app'
 import { connectAuthEmulator, createUserWithEmailAndPassword, getAuth, signInAnonymously, signOut } from 'firebase/auth'
 import {
-  collection, connectFirestoreEmulator, doc, getDoc, getDocs, getFirestore, query, runTransaction, setDoc, setLogLevel, updateDoc, where, writeBatch,
+  collection, connectFirestoreEmulator, deleteDoc, doc, getDoc, getDocs, getFirestore, query, runTransaction, setDoc, setLogLevel, updateDoc, where, writeBatch,
 } from 'firebase/firestore'
 import { cancelMatch, completeMatch, createListing, createMatch } from '../src/exchange/exchangeApi.js'
 import { sendMessage, startConversation } from '../src/messages/messagesApi.js'
@@ -61,6 +61,34 @@ const D = client('d')
 const demoUser = (await signInAnonymously(D.auth)).user
 await expectDenied('Demo (anonymous) profile without the demo mark', () => saveTestProfile(D.db, demoUser.uid, 'Demo Primary School', -25.97, 32.57))
 await expectAllowed('Demo (anonymous) profile marked isDemo', () => saveTestProfile(D.db, demoUser.uid, 'Demo Primary School', -25.97, 32.57, { isDemo: true }))
+
+// ---------- Tracker: classes and students are owner-only ----------
+const student = (owner, extra = {}) => ({ ownerUid: owner, label: 'Amina', gender: 'girl', attendance: 72, previousAttendance: null, ageForGrade: 'on_age', test: 'pass', reading: 'words', reason: null, status: 'active', order: 1, ...extra })
+const classA = doc(collection(A.db, 'classes'))
+await expectAllowed('A creates a class with a student (one batch)', async () => {
+  const batch = writeBatch(A.db)
+  batch.set(classA, { ownerUid: A.user.uid, name: 'Grade 6', grade: 'Grade 6' })
+  batch.set(doc(A.db, 'classes', classA.id, 'students', 's1'), student(A.user.uid))
+  await batch.commit()
+})
+await expectAllowed('A lists own students', () => getDocs(query(collection(A.db, 'classes', classA.id, 'students'), where('ownerUid', '==', A.user.uid))))
+await expectAllowed('A records a fixed check-in reason', () => updateDoc(doc(A.db, 'classes', classA.id, 'students', 's1'), { reason: 'cost' }))
+await expectDenied('A writes a free-text reason', () => updateDoc(doc(A.db, 'classes', classA.id, 'students', 's1'), { reason: 'her uncle said…' }))
+await expectDenied('A stores a full name', () => setDoc(doc(A.db, 'classes', classA.id, 'students', 's2'), student(A.user.uid, { label: 'Amina Machava' })))
+await expectDenied('A stores attendance 140', () => setDoc(doc(A.db, 'classes', classA.id, 'students', 's3'), student(A.user.uid, { attendance: 140 })))
+await expectDenied('B reads A’s class', () => getDoc(doc(B.db, 'classes', classA.id)))
+await expectDenied('B reads A’s student', () => getDoc(doc(B.db, 'classes', classA.id, 'students', 's1')))
+await expectDenied('B lists A’s students', () => getDocs(query(collection(B.db, 'classes', classA.id, 'students'), where('ownerUid', '==', A.user.uid))))
+await expectDenied('B lists A’s classes', () => getDocs(query(collection(B.db, 'classes'), where('ownerUid', '==', A.user.uid))))
+await expectDenied('B adds a student to A’s class', () => setDoc(doc(B.db, 'classes', classA.id, 'students', 'b1'), student(B.user.uid)))
+await expectDenied('B edits A’s student', () => updateDoc(doc(B.db, 'classes', classA.id, 'students', 's1'), { status: 'back_on_track' }))
+await expectDenied('B deletes A’s class', () => deleteDoc(doc(B.db, 'classes', classA.id)))
+await expectAllowed('A deletes the student and the class', async () => {
+  const batch = writeBatch(A.db)
+  batch.delete(doc(A.db, 'classes', classA.id, 'students', 's1'))
+  batch.delete(classA)
+  await batch.commit()
+})
 
 const form = (extra) => ({ item: 'learning_kits', details: '', ...extra })
 

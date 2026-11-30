@@ -6,6 +6,7 @@ import { doc, serverTimestamp, writeBatch } from 'firebase/firestore'
 import { db } from '../firebase'
 import { DEMO_HOME } from './cities'
 import { geohashFor } from './location'
+import { seedDemoClass } from '../tracker/demoClass'
 
 export async function saveProfile(user, fields, existing = null) {
   const { displayName, orgName, role, locationLabel, radiusMiles, contactNote = '', lat, lng } = fields
@@ -44,7 +45,9 @@ export const DEMO_PROFILE = {
   lng: DEMO_HOME.lng,
 }
 
-// Called once for a new anonymous (demo) user. Phase 5 also seeds this user's own demo class here.
+// Called once for a new anonymous (demo) user: their own demo class first, then the profile
+// (the profile appearing is what tells the app the demo is ready).
 export async function createDemoAccount(user) {
+  await seedDemoClass(user.uid)
   await saveProfile(user, DEMO_PROFILE)
 }
