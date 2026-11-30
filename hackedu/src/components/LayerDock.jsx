@@ -1,36 +1,43 @@
-// Measure picker (a plain dropdown) with a compact colour key above it.
-// It only sets `activeLayer`; config/layers.js turns that into country colours.
+// Layer dropdown with its legend. Only sets `activeLayer`; config/layers.js turns that into colours.
 import { ChevronDown } from 'lucide-react'
-import { getLayer, LAYERS, noData, palette } from '../config/layers'
+import { getLegend, LAYERS, NO_DATA, SEQUENTIAL } from '../config/layers'
 
-export default function LayerDock({ activeLayer, onChange }) {
-  const layer = getLayer(activeLayer)
+export default function LayerDock({ activeLayer, layerContext, onChange, hint = 'Drag to orbit · Scroll to zoom · Select a country' }){
+  const legend = getLegend(layerContext, activeLayer)
 
   return (
     <div className="dock-wrap">
-      {layer?.limits && (
-        <div className="layer-legend" aria-label={layer.label + ' colour key'}>
-          {layer.scaleNote && <p className="layer-scale-note">{layer.scaleNote}</p>}
-          <div className="layer-swatches" aria-hidden="true">
-            {palette.map((color) => <i key={color} style={{ background: color }} />)}
-          </div>
-          <div className="layer-limits"><span>{layer.limits[0]}</span><span>{layer.limits[1]}</span></div>
-          <span className="layer-missing"><i style={{ background: noData }} />No data</span>
+      {legend && (
+        <div className="layer-legend" aria-label="Colour key">
+          {legend.note && <p className="layer-scale-note">{legend.note}</p>}
+          {legend.kind === 'categories' ? (
+            <ul className="legend-categories">
+              {legend.items.map((item) => (
+                <li key={item.label}><i style={{ background: item.color }} aria-hidden="true" />{item.label}</li>
+              ))}
+            </ul>
+          ) : (
+            <>
+              <div className="layer-swatches" aria-hidden="true">
+                {SEQUENTIAL.map((color) => <i key={color} style={{ background: color }} />)}
+              </div>
+              <div className="layer-limits"><span>{legend.low}</span><span>{legend.high}</span></div>
+            </>
+          )}
+          <span className="layer-missing"><i style={{ background: NO_DATA }} />No data</span>
         </div>
       )}
 
       <label className="measure-picker">
-        <span className="measure-label">Measure</span>
+        <span className="measure-label">Layer</span>
         <span className="measure-select-wrap">
           <select value={activeLayer} onChange={(event) => onChange(event.target.value)}>
-            {LAYERS.map((option) => (
-              <option key={option.id} value={option.id}>{option.label}</option>
-            ))}
+            {LAYERS.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}
           </select>
           <ChevronDown size={16} strokeWidth={1.5} aria-hidden="true" />
         </span>
       </label>
-      <p className="dock-hint">Drag to orbit · Scroll to zoom · Select a country</p>
+      {hint && <p className="dock-hint">{hint}</p>}
     </div>
   )
 }

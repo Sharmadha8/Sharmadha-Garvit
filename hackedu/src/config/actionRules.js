@@ -3,30 +3,41 @@
 // number changed in this file updates the suggestion and its explanation together.
 // Everything these rules produce is shown as a "Planning suggestion".
 
-// ---------- Retention panel ----------
+//  Retention panel
 
 export const RETENTION_RULES = {
-  kitsMinGap: 20, // starter kits card when the primary−secondary gap is at least this (pp)
-  girlsBelow: 0.9, // girls card / extra line when girls per boy in secondary is below this
-  learningBelow: 8, // hands-on card / extra line when learning-adjusted years are below this
+  kitsMinGap: 20, // starter kits when the primary−secondary drop is at least this (points)
+  girlsBelow: 0.9, // girls' mentoring when girls per boy in secondary is below this
+  boysAbove: 1.1, // boys' retention focus when girls per boy in secondary is above this
+  learningBelow: 8, // hands-on learning and reading support when learning-adjusted years are below this
 }
 
 // Suggestion cards. `cite` is filled in from the country's data in report/retention.js.
 export const RETENTION_CARDS = {
   starter_kits: {
     title: 'Secondary starter kits',
-    text: "Collect spare books, bags and supplies so cost isn't the reason kids stop.",
-    action: { label: 'Find supplies on the Exchange', exchangeItem: 'books' },
+    text: "Collect spare books, bags and supplies so cost isn't the reason students stop.",
   },
   girls_mentoring: {
-    title: "Girls' mentoring or parent session",
-    text: 'Pair girls moving into secondary with an older mentor, or hold a parent session on why staying in school matters.',
+    title: "Girls' mentoring and parent sessions",
+    text: 'Pair girls moving into secondary with an older mentor, and hold parent sessions on why staying in school opens more options.',
   },
-  hands_on: {
-    title: 'Hands-on lesson at the end of primary',
-    text: 'A practical, hands-on lesson before primary ends gives learners a concrete reason to continue.',
-    action: { label: 'Plan it in Sustainability', openPanel: 'sustainability' },
+  boys_retention: {
+    title: "Boys' retention focus",
+    text: 'Boys are the ones falling behind here. Check in early with boys who miss school or start working, and involve families.',
   },
+  hands_on_reading: {
+    title: 'Hands-on learning and reading support',
+    text: 'Group students by reading level, not by grade, and use practical activities so they keep up and want to continue.',
+  },
+}
+
+// What each country type means for action (type ids come from analysis.json).
+export const TYPE_ACTIONS = {
+  not_reaching: 'Many children never reach school here, so community learning and getting girls into school come first; retention support helps those who do start.',
+  enrols_then_loses: 'Children start school but leave before secondary, so keeping them in school through the move to secondary is the main fix.',
+  uneven: 'The move to secondary and how much students learn vary, so focus on the transition and on reading support.',
+  on_track: 'Most students move on to secondary, so the biggest contribution is sharing spare materials with schools that need them.',
 }
 
 // Outside reading. Official URLs; each opens in a new tab.
@@ -53,7 +64,7 @@ export const LEARN_MORE = [
   },
 ]
 
-// ---------- Sustainability panel: where to teach ----------
+//  Sustainability panel: where to teach
 
 // The rules are checked in this order; the first one that matches is suggested.
 export const VENUE_RULES = {

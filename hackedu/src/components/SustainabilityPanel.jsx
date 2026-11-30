@@ -1,39 +1,11 @@
-// Sustainability panel: (A) where to teach SDG 12, (B) reuse pilot planner, (C) Ask EcoScope.
+// Sustainability panel: "Where can we teach reuse, and what do we need?"
+// (A) where to teach (rules in config/actionRules.js), (B) the lesson, (C) the reuse kit planner.
 import { useState } from 'react'
-import { Download, PackageSearch } from 'lucide-react'
+import { PackageSearch } from 'lucide-react'
 import { suggestVenue } from '../report/venue'
 import { PLANNER_DEFAULTS, planKits } from '../report/planner'
-import AskEcoScope from './AskEcoScope'
 
-// Plain-text pilot brief the user can download and share.
-function downloadBrief(countryName, venue, plan) {
-  const lines = [
-    `EcoScope pilot brief: ${countryName}`,
-    '',
-    `Planning suggestion: ${venue.title}`,
-    ...venue.reasons.map((reason) => `- ${reason}`),
-    `Activity: ${venue.activity}`,
-    `Handoff: ${venue.handoff}`,
-    '',
-    'Reuse pilot (editable assumptions, not data)',
-    `- Learners: ${plan.learners}`,
-    `- Learners per kit: ${plan.learnersPerKit}`,
-    `- Usable kits on hand: ${plan.kitsOnHand}`,
-    `- Kits needed: ${plan.kitsNeeded}`,
-    `- Kits to reuse: ${plan.kitsToReuse}`,
-    `- Kits still to source: ${plan.kitsToSource}`,
-    '',
-    'Figures come from the EcoScope education datasets; each shows its own reporting year.',
-  ]
-  const url = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/plain' }))
-  const link = document.createElement('a')
-  link.href = url
-  link.download = `ecoscope-pilot-${countryName.toLowerCase().replace(/\W+/g, '-')}.txt`
-  link.click()
-  URL.revokeObjectURL(url)
-}
-
-function PlannerField({ id, label, value, error, onChange }) {
+function PlannerField({ id, label, value, error, onChange }){
   return (
     <div className="planner-field">
       <label htmlFor={id}>{label}</label>
@@ -44,7 +16,7 @@ function PlannerField({ id, label, value, error, onChange }) {
   )
 }
 
-export default function SustainabilityPanel({ country, name, onFindResources }) {
+export default function SustainabilityPanel({ country, onNavigate }){
   const venue = suggestVenue(country)
   const [inputs, setInputs] = useState(PLANNER_DEFAULTS)
   const plan = planKits(inputs)
@@ -55,10 +27,8 @@ export default function SustainabilityPanel({ country, name, onFindResources }) 
     <div className="report-panel-body sustainability">
       {/* A. Where to teach sustainability */}
       <section aria-labelledby="venue-title">
-        <h4 id="venue-title" className="panel-heading">Where to teach sustainability: {venue.title}</h4>
+        <h4 id="venue-title" className="panel-heading">Where to teach reuse: {venue.title}</h4>
         {venue.reasons.map((reason) => <p key={reason}>{reason}</p>)}
-        <p><strong>Activity (SDG 12):</strong> {venue.activity}</p>
-        <p><strong>Handoff:</strong> {venue.handoff}</p>
         <details className="venue-details">
           <summary>How this was suggested</summary>
           <p>The rules are checked in order and the first match is used. Thresholds are set in one config file.</p>
@@ -74,10 +44,17 @@ export default function SustainabilityPanel({ country, name, onFindResources }) 
         </details>
       </section>
 
-      {/* B. Reuse pilot planner */}
+      {/* B. The lesson */}
+      <section aria-labelledby="lesson-title">
+        <h4 id="lesson-title" className="panel-heading">A simple SDG 12 lesson</h4>
+        <p>{venue.activity}</p>
+        <p><strong>Handoff:</strong> {venue.handoff}</p>
+      </section>
+
+      {/* C. Reuse kit planner */}
       <section aria-labelledby="planner-title">
         <p className="panel-tag">Editable assumptions</p>
-        <h4 id="planner-title" className="panel-heading">Reuse pilot planner</h4>
+        <h4 id="planner-title" className="panel-heading">Reuse kit planner</h4>
         <p className="panel-note">Example defaults: 120 learners, 4 learners per kit, 18 usable kits. Change them for your pilot.</p>
         <div className="planner-grid">
           <PlannerField id="plan-learners" label="Learners" value={inputs.learners} error={plan.errors.learners} onChange={setInput('learners')} />
@@ -93,13 +70,9 @@ export default function SustainabilityPanel({ country, name, onFindResources }) 
             </dl>
             <div className="panel-actions">
               <button type="button" className="panel-btn is-primary" disabled={plan.kitsToSource === 0}
-                onClick={() => onFindResources({ item: 'learning_kits', quantity: plan.kitsToSource })}>
+                onClick={() => onNavigate(`#/exchange?need=learning-kits&qty=${plan.kitsToSource}`)}>
                 <PackageSearch size={16} strokeWidth={1.5} aria-hidden="true" />
-                Find or donate resources
-              </button>
-              <button type="button" className="panel-btn" onClick={() => downloadBrief(name, venue, { ...inputs, ...plan })}>
-                <Download size={16} strokeWidth={1.5} aria-hidden="true" />
-                Download pilot brief
+                Find these materials
               </button>
             </div>
             {plan.kitsToSource === 0 && <p className="panel-note">Reuse covers every kit, so there is nothing left to source.</p>}
@@ -108,9 +81,6 @@ export default function SustainabilityPanel({ country, name, onFindResources }) 
           <p className="panel-note">Fix the highlighted numbers to see the plan.</p>
         )}
       </section>
-
-      {/* C. Ask EcoScope */}
-      <AskEcoScope country={country} name={name} />
     </div>
   )
 }

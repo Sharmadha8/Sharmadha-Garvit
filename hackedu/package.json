@@ -11,11 +11,11 @@
     "data": "python3 src/scripts/build_education.py",
     "server": "node --env-file-if-exists=.env server/index.js",
     "emulators": "firebase emulators:start --only auth,firestore",
-    "seed": "node --env-file-if-exists=.env scripts/seedFirestore.js",
+    "seed": "node --env-file-if-exists=.env scripts/seedDemo.js",
     "test:rules": "node --env-file-if-exists=.env scripts/checkRules.js"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.14.0",
+    "@google/genai": "^3.6.1",
     "d3-scale": "^4.0.3",
     "express": "^5.3.0",
     "firebase": "^13.4.0",

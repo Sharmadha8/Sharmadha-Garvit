@@ -1,16 +1,19 @@
-// Exchange rules as plain functions (no Firestore, no React), so they are easy to explain and test.
-// Listing shape (Firestore listings/{id}): see README "Data model".
-//   quantity          what is still open (drops when a transfer completes)
-//   quantityReserved  held by pending matches (released on cancel, used up on transfer)
+// Matching and quantity checks. Listing fields are documented in API.md.
 
 // Items that can still be offered from a spare listing.
-export const availableQuantity = (spare) => Math.max(0, spare.quantity - (spare.quantityReserved ?? 0))
+export function availableQuantity(spare){
+  const reserved = spare.quantityReserved ?? 0
+  return Math.max(0, spare.quantity - reserved)
+}
 
-// Items a need listing still has to find (not yet covered by pending matches).
-export const remainingNeed = (need) => Math.max(0, need.quantity - (need.quantityReserved ?? 0))
+// Items a need listing still has to find (not yet covered by open requests).
+export function remainingNeed(need){
+  const reserved = need.quantityReserved ?? 0
+  return Math.max(0, need.quantity - reserved)
+}
 
 // Can this spare serve this need? Same item, open, stock left, condition respected, not your own.
-export function spareFitsNeed(spare, need, myUid) {
+export function spareFitsNeed(spare, need, myUid){
   return spare.type === 'spare'
     && spare.status === 'open'
     && spare.item === need.item
@@ -20,7 +23,7 @@ export function spareFitsNeed(spare, need, myUid) {
 }
 
 // Can this need use this spare? (The same rule, seen from the donor's side.)
-export function needFitsSpare(need, spare, myUid) {
+export function needFitsSpare(need, spare, myUid){
   return need.type === 'need'
     && need.status === 'open'
     && need.item === spare.item
@@ -29,28 +32,41 @@ export function needFitsSpare(need, spare, myUid) {
     && (need.acceptsNeedsRepair || spare.condition !== 'needs_repair')
 }
 
-// How many items a match would reserve.
-export const offerQuantity = (need, spare) => Math.min(remainingNeed(need), availableQuantity(spare))
+// The most a request between this need and this spare can reserve.
+export function maxRequestQuantity(need, spare){
+  const needed = remainingNeed(need)
+  const available = availableQuantity(spare)
+  return Math.min(needed, available)
+}
 
 // Distance shown to other users: rounded, never exact.
-export function roundedMiles(miles) {
-  if (miles == null) return 'Distance unavailable'
-  if (miles < 1) return '< 1 mi'
+export function roundedMiles(miles){
+  if(miles == null) {
+    return 'Distance unavailable'
+  }
+  if(miles < 1) {
+    return '< 1 mi'
+  }
   return `≈ ${Math.round(miles)} mi`
 }
 
 // Form check for a new listing. Returns { field: message }.
-export function validateListingForm(form, type) {
+export function validateListingForm(form, type){
   const errors = {}
-  if (!form.item) errors.item = 'Choose an item.'
-  if (!/^\d+$/.test(String(form.quantity ?? '').trim()) || Number(form.quantity) < 1) {
+  if(!form.item) {
+    errors.item = 'Choose an item.'
+  }
+  if(!/^\d+$/.test(String(form.quantity ?? '').trim()) || Number(form.quantity) < 1){
     errors.quantity = 'Enter a whole number above 0.'
-  } else if (Number(form.quantity) > 100000) {
+  } else if(Number(form.quantity) > 100000){
     errors.quantity = 'That’s more than one listing can hold. Enter 100,000 or fewer.'
   }
-  if (type === 'spare' && !form.condition) errors.condition = 'Choose a condition.'
-  if ((form.details ?? '').length > 500) errors.details = 'Keep details under 500 characters.'
-  if (!form.location?.label) errors.location = 'Choose a location.'
+  if(type === 'spare' && !form.condition) {
+    errors.condition = 'Choose a condition.'
+  }
+  if((form.details ?? '').length > 500) {
+    errors.details = 'Keep details under 500 characters.'
+  }
   return errors
 }
 

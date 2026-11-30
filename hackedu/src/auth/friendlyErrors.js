@@ -1,4 +1,4 @@
-// Turn Firebase error codes into plain sentences. Raw codes are never shown.
+// Messages for Firebase errors.
 const MESSAGES = {
   'auth/invalid-credential': 'That email and password don’t match. Check them and try again.',
   'auth/wrong-password': 'That email and password don’t match. Check them and try again.',
@@ -21,6 +21,6 @@ const MESSAGES = {
   'deadline-exceeded': 'The database took too long to answer. Try again in a moment.',
 }
 
-export function friendlyError(error) {
+export function friendlyError(error){
   return MESSAGES[error?.code] ?? 'Something went wrong. Please try again.'
 }

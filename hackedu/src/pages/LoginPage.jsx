@@ -1,13 +1,13 @@
-// Login (#/login): Google, or email and password (sign in / create account / reset).
-// After sign-in, App's redirect logic sends the user on (profile setup or their destination).
+// Email, Google and the anonymous demo login.
 import { useState } from 'react'
 import {
-  createUserWithEmailAndPassword, GoogleAuthProvider, sendPasswordResetEmail, signInWithEmailAndPassword, signInWithPopup,
+  createUserWithEmailAndPassword, GoogleAuthProvider, sendPasswordResetEmail, signInAnonymously, signInWithEmailAndPassword, signInWithPopup,
 } from 'firebase/auth'
+import { PlayCircle } from 'lucide-react'
 import { auth } from '../firebase'
 import { friendlyError } from '../auth/friendlyErrors'
 
-export default function LoginPage() {
+export default function LoginPage(){
   const [mode, setMode] = useState('signin') // 'signin' | 'create' | 'reset'
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -15,33 +15,45 @@ export default function LoginPage() {
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
 
-  async function run(task) {
+  async function run(task, describe = friendlyError){
     setBusy(true)
     setError('')
     setNotice('')
-    try {
+    try{
       await task()
-    } catch (caught) {
-      setError(friendlyError(caught))
+    } catch(caught){
+      setError(describe(caught))
     }
     setBusy(false)
   }
 
+  // Demo: anonymous sign-in. If the project hasn't enabled Anonymous sign-in, say exactly that.
+  const tryDemo = () => run(() => signInAnonymously(auth), (caught) => (
+    ['auth/operation-not-allowed', 'auth/admin-restricted-operation'].includes(caught?.code)
+      ? 'The demo isn’t switched on for this project yet. In Firebase → Authentication → Sign-in method, enable Anonymous.'
+      : friendlyError(caught)))
+
   const continueWithGoogle = () => run(() => signInWithPopup(auth, new GoogleAuthProvider()))
 
-  function submit(event) {
+  function submit(event){
     event.preventDefault()
     // Check the obvious things here, so the message is clear and no request is wasted.
-    if (!email.trim()) return setError('Enter your email address.')
-    if (mode !== 'reset' && !password) return setError('Enter your password.')
-    if (mode === 'reset') {
+    if(!email.trim()) {
+      return setError('Enter your email address.')
+    }
+    if(mode !== 'reset' && !password) {
+      return setError('Enter your password.')
+    }
+    if(mode === 'reset'){
       run(async () => {
-        try {
+        try{
           await sendPasswordResetEmail(auth, email.trim())
-        } catch (error) {
+        } catch(error){
           // "No such account" must look the same as success, so emails can't be probed.
           // Other problems (bad email format, network) are still shown.
-          if (error?.code !== 'auth/user-not-found' && error?.code !== 'auth/invalid-credential') throw error
+          if(error?.code !== 'auth/user-not-found' && error?.code !== 'auth/invalid-credential') {
+            throw error
+          }
         }
         setNotice('If there’s an account for that email, a reset link is on its way.')
       })
@@ -58,10 +70,18 @@ export default function LoginPage() {
     <main className="auth-page">
       <div className="auth-card">
         <h1>{heading}</h1>
-        <p className="auth-lead">Sign in to use the Resource Exchange. The globe and country reports stay open to everyone.</p>
+        <p className="auth-lead">Sign in for class check-ins and the Exchange. You can browse country data without an account.</p>
 
         {mode !== 'reset' && (
           <>
+            <button type="button" className="demo-btn" onClick={tryDemo} disabled={busy}>
+              <PlayCircle size={22} strokeWidth={1.5} aria-hidden="true" />
+              <span>
+                <strong>Try the demo</strong>
+                <small>Look around with a sample school and class in Maputo. No signup needed.</small>
+              </span>
+            </button>
+            <p className="auth-divider"><span>or sign in</span></p>
             <button type="button" className="google-btn" onClick={continueWithGoogle} disabled={busy}>
               <span className="google-mark" aria-hidden="true">G</span>
               Continue with Google
