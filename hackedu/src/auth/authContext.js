@@ -4,6 +4,6 @@ import { createContext, useContext } from 'react'
 
 export const AuthContext = createContext({ user: null, profile: null, hasProfile: false, isDemo: false, loading: false, error: null })
 
-export function useAuth() {
+export function useAuth(){
   return useContext(AuthContext)
 }

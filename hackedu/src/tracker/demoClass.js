@@ -43,7 +43,7 @@ const STUDENTS = [
 
 export const demoClassId = (uid) => `demo-${uid}`
 
-export async function seedDemoClass(uid) {
+export async function seedDemoClass(uid){
   const classId = demoClassId(uid)
   const batch = writeBatch(db)
   batch.set(doc(db, 'classes', classId), {

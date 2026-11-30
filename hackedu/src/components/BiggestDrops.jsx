@@ -5,7 +5,7 @@ import { countryLink } from '../useHashRoute'
 
 const number = new Intl.NumberFormat('en', { maximumFractionDigits: 1 })
 
-export default function BiggestDrops({ stats }) {
+export default function BiggestDrops({ stats }){
   const withGap = stats.filter((country) => country.gap)
   const recent = withGap.filter((country) => !country.gap.isStale).sort((a, b) => b.gap.value - a.gap.value)
   const hidden = withGap.length - recent.length

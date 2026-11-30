@@ -4,8 +4,10 @@ import { conditionLabel, itemLabel } from '../../exchange/config'
 
 const STATUS = { open: 'Open', fulfilled: 'Fulfilled', closed: 'Closed' }
 
-export default function MyListings({ listings, onFindMatches, onClose }) {
-  if (!listings.length) return <p className="summary-empty">You haven’t posted anything yet. Use “I need” or “I have spare”.</p>
+export default function MyListings({ listings, onFindMatches, onClose }){
+  if(!listings.length) {
+    return <p className="summary-empty">You haven’t posted anything yet. Use “I need” or “I have spare”.</p>
+  }
 
   return (
     <ul className="match-list">

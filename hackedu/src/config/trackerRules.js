@@ -51,7 +51,7 @@ export const REASONS = [
 export const labelOf = (list, id) => list.find((entry) => entry.id === id)?.label ?? id
 
 // The rules in plain words, for the "How flags work" popover.
-export function describeRules(rules = TRACKER_RULES) {
+export function describeRules(rules = TRACKER_RULES){
   return [
     `Attendance below ${rules.attendanceBelow}% in the last 30 days`,
     `Attendance down ${rules.attendanceDropAtLeast} points or more since the previous entry`,
@@ -61,16 +61,20 @@ export function describeRules(rules = TRACKER_RULES) {
 }
 
 // Why a student needs a check-in: a list of plain reasons (empty = no flag).
-export function flagReasons(student, rules = TRACKER_RULES) {
+export function flagReasons(student, rules = TRACKER_RULES){
   const why = []
-  if (student.attendance < rules.attendanceBelow) {
+  if(student.attendance < rules.attendanceBelow){
     why.push(`Attendance ${student.attendance}% (below ${rules.attendanceBelow}%)`)
   }
   const drop = student.previousAttendance == null ? 0 : student.previousAttendance - student.attendance
-  if (drop >= rules.attendanceDropAtLeast) {
+  if(drop >= rules.attendanceDropAtLeast){
     why.push(`Attendance fell ${drop} points (${student.previousAttendance}% → ${student.attendance}%)`)
   }
-  if (student.ageForGrade === rules.flagAgeForGrade) why.push('2+ years older than the grade')
-  if (student.test === rules.flagTest) why.push('Failed the latest test')
+  if(student.ageForGrade === rules.flagAgeForGrade) {
+    why.push('2+ years older than the grade')
+  }
+  if(student.test === rules.flagTest) {
+    why.push('Failed the latest test')
+  }
   return why
 }

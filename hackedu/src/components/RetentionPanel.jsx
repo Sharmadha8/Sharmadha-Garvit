@@ -4,7 +4,7 @@ import { ClipboardList, ExternalLink, PackageSearch } from 'lucide-react'
 import { retentionPlan } from '../report/retention'
 import { LEARN_MORE } from '../config/actionRules'
 
-export default function RetentionPanel({ country, name, type, outlook, onNavigate }) {
+export default function RetentionPanel({ country, name, type, outlook, onNavigate }){
   const plan = retentionPlan(country, name, type?.id, outlook)
 
   return (

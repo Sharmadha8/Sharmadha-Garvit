@@ -1,10 +1,9 @@
-// Nearby matches for one of my listings, nearest first. Each card: organisation, place, condition,
-// how many are available (or needed) and a rounded distance, with one button: Request / Offer.
+// Nearest matches first.
 import { ArrowRightLeft, Expand } from 'lucide-react'
 import { conditionLabel, itemLabel, MAX_SEARCH_MILES } from '../../exchange/config'
 import { availableQuantity, remainingNeed, roundedMiles } from '../../exchange/matching'
 
-export default function ResultsList({ myListing, results, radiusMiles, loading, error, onRequest, onWiden }) {
+export default function ResultsList({ myListing, results, radiusMiles, loading, error, onRequest, onWiden }){
   const lookingFor = myListing.type === 'need' ? 'spare' : 'need'
   const item = itemLabel(myListing.item).toLowerCase()
 

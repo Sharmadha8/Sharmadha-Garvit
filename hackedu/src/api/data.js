@@ -2,16 +2,24 @@
 // Each file is fetched once and cached; a failed fetch can be retried.
 const cache = new Map()
 
-function fetchJson(url) {
-  if (!cache.has(url)) {
-    const request = fetch(url).then((response) => {
-      if (!response.ok) throw new Error(`Could not load ${url} (${response.status})`)
-      return response.json()
-    })
-    request.catch(() => cache.delete(url))
-    cache.set(url, request)
+async function loadJson(url){
+  const response = await fetch(url)
+  if(!response.ok){
+    throw new Error(`Could not load ${url} (${response.status})`)
   }
-  return cache.get(url)
+  return response.json()
+}
+
+function fetchJson(url){
+  const cachedRequest = cache.get(url)
+  if(cachedRequest){
+    return cachedRequest
+  }
+
+  const request = loadJson(url)
+  cache.set(url, request)
+  request.catch(() => cache.delete(url))
+  return request
 }
 
 // Latest figures per country: [{ code, name, primary, secondary, gap, ... }]

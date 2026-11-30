@@ -3,7 +3,7 @@
 // number changed in this file updates the suggestion and its explanation together.
 // Everything these rules produce is shown as a "Planning suggestion".
 
-// ---------- Retention panel ----------
+//  Retention panel
 
 export const RETENTION_RULES = {
   kitsMinGap: 20, // starter kits when the primary−secondary drop is at least this (points)
@@ -64,7 +64,7 @@ export const LEARN_MORE = [
   },
 ]
 
-// ---------- Sustainability panel: where to teach ----------
+//  Sustainability panel: where to teach
 
 // The rules are checked in this order; the first one that matches is suggested.
 export const VENUE_RULES = {

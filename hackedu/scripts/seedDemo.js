@@ -86,7 +86,9 @@ async function signInDemoUser(email) {
   try {
     return (await createUserWithEmailAndPassword(auth, email, password)).user
   } catch (error) {
-    if (error.code !== 'auth/email-already-in-use') throw error
+    if (error.code !== 'auth/email-already-in-use') {
+      throw error
+    }
     return (await signInWithEmailAndPassword(auth, email, password)).user
   }
 }
@@ -114,7 +116,9 @@ async function seedOrg(org) {
   for (const { id, ...listing } of org.listings) {
     const ref = doc(db, 'listings', `demo-${id}`)
     const existing = await getDoc(ref)
-    if (existing.exists() && existing.data().quantityReserved > 0) continue // a request is using it
+    if (existing.exists() && existing.data().quantityReserved > 0) {
+      continue
+    } // a request is using it
     await setDoc(ref, {
       ownerUid: user.uid, ownerOrg: org.orgName, ownerRole: org.role, quantityReserved: 0,
       lat, lng, geohash: geohashForLocation([lat, lng]), locationLabel: place.label,
@@ -134,6 +138,8 @@ try {
   process.exit(0)
 } catch (error) {
   console.error('Seeding failed:', error.code ?? '', error.message)
-  if (!live) console.error('Are the emulators running? Start them with: npm run emulators')
+  if (!live) {
+    console.error('Are the emulators running? Start them with: npm run emulators')
+  }
   process.exit(1)
 }

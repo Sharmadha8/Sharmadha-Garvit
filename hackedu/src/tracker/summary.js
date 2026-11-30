@@ -4,7 +4,7 @@ import { exchangeNeedLink } from '../useHashRoute.js'
 import { flagReasons, LOW_READING, READING_LEVELS, REASONS } from '../config/trackerRules.js'
 
 // Each student with `why` (rule reasons) and `needsCheckIn` (flagged and not yet back on track).
-export function withFlags(students) {
+export function withFlags(students){
   return students.map((student) => {
     const why = flagReasons(student)
     return { ...student, why, flagged: why.length > 0, needsCheckIn: why.length > 0 && student.status !== 'back_on_track' }
@@ -13,7 +13,7 @@ export function withFlags(students) {
 
 const count = (list, test) => list.filter(test).length
 
-export function classSummary(students) {
+export function classSummary(students){
   const needsCheckIn = students.filter((s) => s.needsCheckIn)
   const backOnTrack = students.filter((s) => s.status === 'back_on_track')
   const notAsked = count(needsCheckIn, (s) => !s.reason)
@@ -39,7 +39,7 @@ export function classSummary(students) {
 }
 
 // One-click actions from the check-in reasons. Each says how many students it is for.
-export function classActions(students) {
+export function classActions(students){
   const needsCheckIn = students.filter((s) => s.needsCheckIn)
   const reasonCount = (...ids) => count(needsCheckIn, (s) => ids.includes(s.reason))
   // Reading books: students who struggle with learning, plus any student reading at the lowest levels.
@@ -47,11 +47,19 @@ export function classActions(students) {
 
   const actions = []
   const cost = reasonCount('cost')
-  if (cost) actions.push({ id: 'kits', kind: 'link', count: cost, label: `Request ${cost} starter kit${cost === 1 ? '' : 's'}`, because: `${cost} flagged student${cost === 1 ? '' : 's'}: cost of supplies, uniform or fees`, href: exchangeNeedLink('learning-kits', cost) })
-  if (readingCount) actions.push({ id: 'books', kind: 'link', count: readingCount, label: `Request ${readingCount} reading book${readingCount === 1 ? '' : 's'}`, because: `${readingCount} student${readingCount === 1 ? '' : 's'} struggling with learning or reading letters or less`, href: exchangeNeedLink('books', readingCount) })
+  if(cost) {
+    actions.push({ id: 'kits', kind: 'link', count: cost, label: `Request ${cost} starter kit${cost === 1 ? '' : 's'}`, because: `${cost} flagged student${cost === 1 ? '' : 's'}: cost of supplies, uniform or fees`, href: exchangeNeedLink('learning-kits', cost) })
+  }
+  if(readingCount) {
+    actions.push({ id: 'books', kind: 'link', count: readingCount, label: `Request ${readingCount} reading book${readingCount === 1 ? '' : 's'}`, because: `${readingCount} student${readingCount === 1 ? '' : 's'} struggling with learning or reading letters or less`, href: exchangeNeedLink('books', readingCount) })
+  }
   const family = reasonCount('family_work', 'marriage_pregnancy')
-  if (family) actions.push({ id: 'parents', kind: 'print', count: family, label: 'Print parent meeting sheet', because: `${family} flagged student${family === 1 ? '' : 's'}: family work, or early marriage or pregnancy` })
+  if(family) {
+    actions.push({ id: 'parents', kind: 'print', count: family, label: 'Print parent meeting sheet', because: `${family} flagged student${family === 1 ? '' : 's'}: family work, or early marriage or pregnancy` })
+  }
   const distance = reasonCount('distance')
-  if (distance) actions.push({ id: 'transport', kind: 'link', count: distance, label: 'Request bikes or transport', because: `${distance} flagged student${distance === 1 ? '' : 's'}: distance to school`, href: exchangeNeedLink('transport', distance) })
+  if(distance) {
+    actions.push({ id: 'transport', kind: 'link', count: distance, label: 'Request bikes or transport', because: `${distance} flagged student${distance === 1 ? '' : 's'}: distance to school`, href: exchangeNeedLink('transport', distance) })
+  }
   return actions
 }

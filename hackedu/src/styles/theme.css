@@ -1,4 +1,4 @@
-/* Design tokens for EcoScope. Change values here, not in component CSS. */
+/* Shared colours and sizes */
 :root {
   /* Base colours */
   --bg: #050914;
@@ -8,7 +8,7 @@
   --border: rgba(175, 189, 209, 0.18);
   --surface: rgba(12, 18, 32, 0.82);
 
-  /* One accent for the primary action, and the active toggle state */
+  /* Buttons and selected tabs */
   --accent: #ffc890;
   --accent-text: #2a1a08;
   --active: #dcebff;
@@ -24,13 +24,13 @@
   --nodata: #616c7f;
 
   /* Type */
-  --font-sans: 'Roboto', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-mono: 'IBM Plex Mono', ui-monospace, Consolas, monospace;
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: ui-monospace, 'SFMono-Regular', Consolas, monospace;
 
   /* Shape */
   --radius-control: 6px;
   --radius-group: 10px;
-  --radius-panel: 12px;
+  --radius-panel: 8px;
   --shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
 
   /* Layout */

@@ -1,7 +1,4 @@
-// Login (#/login): "Try the demo" (anonymous sign-in, no account needed), Google, or
-// email and password (sign in / create account / reset).
-// After sign-in, App's redirect logic sends the user on (profile setup or their destination).
-// Demo users get a ready-made demo school profile (see AuthProvider), so they skip setup.
+// Email, Google and the anonymous demo login.
 import { useState } from 'react'
 import {
   createUserWithEmailAndPassword, GoogleAuthProvider, sendPasswordResetEmail, signInAnonymously, signInWithEmailAndPassword, signInWithPopup,
@@ -10,7 +7,7 @@ import { PlayCircle } from 'lucide-react'
 import { auth } from '../firebase'
 import { friendlyError } from '../auth/friendlyErrors'
 
-export default function LoginPage() {
+export default function LoginPage(){
   const [mode, setMode] = useState('signin') // 'signin' | 'create' | 'reset'
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -18,13 +15,13 @@ export default function LoginPage() {
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
 
-  async function run(task, describe = friendlyError) {
+  async function run(task, describe = friendlyError){
     setBusy(true)
     setError('')
     setNotice('')
-    try {
+    try{
       await task()
-    } catch (caught) {
+    } catch(caught){
       setError(describe(caught))
     }
     setBusy(false)
@@ -38,19 +35,25 @@ export default function LoginPage() {
 
   const continueWithGoogle = () => run(() => signInWithPopup(auth, new GoogleAuthProvider()))
 
-  function submit(event) {
+  function submit(event){
     event.preventDefault()
     // Check the obvious things here, so the message is clear and no request is wasted.
-    if (!email.trim()) return setError('Enter your email address.')
-    if (mode !== 'reset' && !password) return setError('Enter your password.')
-    if (mode === 'reset') {
+    if(!email.trim()) {
+      return setError('Enter your email address.')
+    }
+    if(mode !== 'reset' && !password) {
+      return setError('Enter your password.')
+    }
+    if(mode === 'reset'){
       run(async () => {
-        try {
+        try{
           await sendPasswordResetEmail(auth, email.trim())
-        } catch (error) {
+        } catch(error){
           // "No such account" must look the same as success, so emails can't be probed.
           // Other problems (bad email format, network) are still shown.
-          if (error?.code !== 'auth/user-not-found' && error?.code !== 'auth/invalid-credential') throw error
+          if(error?.code !== 'auth/user-not-found' && error?.code !== 'auth/invalid-credential') {
+            throw error
+          }
         }
         setNotice('If there’s an account for that email, a reset link is on its way.')
       })
@@ -67,7 +70,7 @@ export default function LoginPage() {
     <main className="auth-page">
       <div className="auth-card">
         <h1>{heading}</h1>
-        <p className="auth-lead">Sign in to use the Transition Tracker and the Exchange. The globe and country reports stay open to everyone.</p>
+        <p className="auth-lead">Sign in for class check-ins and the Exchange. You can browse country data without an account.</p>
 
         {mode !== 'reset' && (
           <>
@@ -75,7 +78,7 @@ export default function LoginPage() {
               <PlayCircle size={22} strokeWidth={1.5} aria-hidden="true" />
               <span>
                 <strong>Try the demo</strong>
-                <small>No account needed. You’ll be a demo school in Maputo, Mozambique, with a sample class.</small>
+                <small>Look around with a sample school and class in Maputo. No signup needed.</small>
               </span>
             </button>
             <p className="auth-divider"><span>or sign in</span></p>

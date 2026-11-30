@@ -1,11 +1,13 @@
 // Bundle the map so the demo can load without fetching a remote asset.
 let shapesPromise
 
-export function getCountryShapes() {
-  if (!shapesPromise) {
+export function getCountryShapes(){
+  if(!shapesPromise){
     shapesPromise = fetch('/data/country-shapes.json')
       .then((response) => {
-        if (!response.ok) throw new Error('Could not load country shapes')
+        if(!response.ok) {
+          throw new Error('Could not load country shapes')
+        }
         return response.json()
       })
       .then((shapes) => shapes.filter((shape) => shape.id !== 'ATA').map((shape) => {

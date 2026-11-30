@@ -1,11 +1,9 @@
-// "I need" / "I have spare" form. Can be prefilled from the URL (e.g. the Tracker's
-// "Request 4 starter kits" → item = Learning kits, quantity = 4).
-// The listing is posted at your profile's place, rounded to about 1 km.
+// Need/spare form. Tracker links can prefill it.
 import { useState } from 'react'
 import { CONDITIONS, ITEMS } from '../../exchange/config'
 import { validateListingForm } from '../../exchange/matching'
 
-export default function ListingForm({ type, initial, placeLabel, busy, onSubmit, onCancel }) {
+export default function ListingForm({ type, initial, placeLabel, busy, onSubmit, onCancel }){
   const [form, setForm] = useState(() => ({
     item: initial?.item ?? '', quantity: initial?.quantity ?? '', condition: 'good', acceptsNeedsRepair: true, details: '',
   }))
@@ -15,11 +13,13 @@ export default function ListingForm({ type, initial, placeLabel, busy, onSubmit,
     setErrors((current) => ({ ...current, [field]: undefined }))
   }
 
-  function submit(event) {
+  function submit(event){
     event.preventDefault()
     const found = validateListingForm(form, type)
     setErrors(found)
-    if (!Object.keys(found).length) onSubmit(form)
+    if(!Object.keys(found).length) {
+      onSubmit(form)
+    }
   }
 
   const fieldError = (field) => errors[field] && <span className="field-error" id={`listing-${field}-error`}>{errors[field]}</span>

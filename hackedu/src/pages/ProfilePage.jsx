@@ -11,7 +11,7 @@ import { getBrowserPosition, placeNameFor, searchPlaces } from '../profile/locat
 import { RADIUS_OPTIONS, ROLES } from '../profile/options'
 import { saveProfile } from '../profile/profileApi'
 
-function startingForm(profile) {
+function startingForm(profile){
   return {
     displayName: profile?.private?.displayName ?? '',
     orgName: profile?.orgName ?? '',
@@ -25,7 +25,7 @@ function startingForm(profile) {
   }
 }
 
-export default function ProfilePage({ mode }) {
+export default function ProfilePage({ mode }){
   const { user, profile, isDemo } = useAuth()
   const [form, setForm] = useState(() => startingForm(profile))
   const [errors, setErrors] = useState({})
@@ -51,55 +51,67 @@ export default function ProfilePage({ mode }) {
   }
 
   // "Use my location": the browser's position, named after the nearest listed city (editable below).
-  async function useMyLocation() {
+  async function useMyLocation(){
     setLocating(true)
     setLocationMessage('')
-    try {
+    try{
       const { lat, lng } = await getBrowserPosition()
       const label = placeNameFor(lat, lng)
       setLocation({ lat, lng, label: label ?? '' })
       setLocationMessage(label ? 'Location found. Check the place name others will see.' : 'Location found. Type the place name others will see, e.g. “Maputo, Mozambique”.')
-    } catch (error) {
+    } catch(error){
       setLocationMessage(error.message)
     }
     setLocating(false)
   }
 
   // Fallback: type a town and pick from the short list of cities.
-  async function typePlace(event) {
+  async function typePlace(event){
     setPlaceQuery(event.target.value)
     setPlaces(await searchPlaces(event.target.value))
   }
-  function pickPlace(place) {
+  function pickPlace(place){
     setLocation({ lat: place.lat, lng: place.lng, label: place.label })
     setPlaces([])
     setPlaceQuery('')
     setLocationMessage(`Selected ${place.label}.`)
   }
 
-  function validate() {
+  function validate(){
     const found = {}
-    if (!form.displayName.trim()) found.displayName = 'Enter your name.'
-    if (!form.orgName.trim()) found.orgName = 'Enter your school or organisation.'
-    if (!form.location) found.location = 'Use your location, or type your town and pick it from the list.'
-    else if (!form.location.label.trim()) found.locationLabel = 'Enter the place name others will see.'
+    if(!form.displayName.trim()) {
+      found.displayName = 'Enter your name.'
+    }
+    if(!form.orgName.trim()) {
+      found.orgName = 'Enter your school or organisation.'
+    }
+    if(!form.location) {
+      found.location = 'Use your location, or type your town and pick it from the list.'
+    }
+    else if(!form.location.label.trim()) {
+      found.locationLabel = 'Enter the place name others will see.'
+    }
     return found
   }
 
-  async function save(event) {
+  async function save(event){
     event.preventDefault()
     const found = validate()
     setErrors(found)
-    if (Object.keys(found).length) return
+    if(Object.keys(found).length) {
+      return
+    }
 
     setSaving(true)
     setStatus('')
-    try {
+    try{
       const { lat, lng, label } = form.location
       await saveProfile(user, { ...form, locationLabel: label, lat, lng }, profile)
       // Setup: App sends the user on as soon as the profile exists. Edit: stay and confirm.
-      if (mode === 'edit') setStatus('Profile saved.')
-    } catch (error) {
+      if(mode === 'edit') {
+        setStatus('Profile saved.')
+      }
+    } catch(error){
       setStatus(friendlyError(error))
     }
     setSaving(false)

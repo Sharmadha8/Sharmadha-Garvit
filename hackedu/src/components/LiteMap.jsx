@@ -7,18 +7,18 @@ import { describeCountry, getCountryColor, getLayer } from '../config/layers'
 const project = ([lng, lat]) => `${(lng + 180).toFixed(2)},${(90 - lat).toFixed(2)}`
 const ringPath = (ring) => 'M' + ring.map(project).join('L') + 'Z'
 
-function shapePath(geometry) {
+function shapePath(geometry){
   const polygons = geometry.type === 'Polygon' ? [geometry.coordinates] : geometry.coordinates
   return polygons.map((polygon) => polygon.map(ringPath).join('')).join('')
 }
 
 // Earth imagery has no fill on the globe; on the flat map give land a plain colour instead.
-function fillFor(layerContext, code, layerId) {
+function fillFor(layerContext, code, layerId){
   const color = getCountryColor(layerContext, code, layerId)
   return color === 'rgba(0,0,0,0)' ? '#2a3a55' : color
 }
 
-export default function LiteMap({ features, layerContext, activeLayer, onCountrySelect }) {
+export default function LiteMap({ features, layerContext, activeLayer, onCountrySelect }){
   const [active, setActive] = useState(null) // last tapped or focused country code
   const paths = useMemo(() => features.map((f) => ({ code: f.__code, name: f.__name, d: shapePath(f.geometry) })), [features])
   const activeShape = paths.find((p) => p.code === active)

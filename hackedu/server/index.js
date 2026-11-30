@@ -35,7 +35,9 @@ const typesById = Object.fromEntries(analysis.types.types.map((type) => [type.id
 
 function countryInputs(code) {
   const country = stats.get(code)
-  if (!country) return null
+  if (!country) {
+    return null
+  }
   return {
     country,
     name: country.name,
@@ -44,7 +46,7 @@ function countryInputs(code) {
   }
 }
 
-// ---------- Prompt (all rules at the top of one user message, then the data) ----------
+//  Prompt (all rules at the top of one user message, then the data)
 const PLAN_SHAPE = `{
   "mainProblem": "one or two sentences",
   "whyItMatters2030": "one or two sentences",
@@ -70,7 +72,7 @@ function buildPrompt(facts, strict) {
   ].filter(Boolean).join('\n')
 }
 
-// ---------- Model calls ----------
+//  Model calls
 async function callGemini(prompt) {
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS)
@@ -93,7 +95,9 @@ async function callOllama(prompt) {
     signal: AbortSignal.timeout(TIMEOUT_MS),
     body: JSON.stringify({ model: OLLAMA_MODEL, stream: false, format: 'json', options: { temperature: 0.2 }, messages: [{ role: 'user', content: prompt }] }),
   })
-  if (!response.ok) throw new Error(`Ollama answered ${response.status}`)
+  if (!response.ok) {
+    throw new Error(`Ollama answered ${response.status}`)
+  }
   return (await response.json()).message?.content ?? ''
 }
 
@@ -106,7 +110,9 @@ function parsePlan(text) {
   const cleaned = text.replace(/```(?:json)?/gi, '').trim()
   const start = cleaned.indexOf('{')
   const end = cleaned.lastIndexOf('}')
-  if (start < 0 || end <= start) throw new Error('No JSON object in the reply')
+  if (start < 0 || end <= start) {
+    throw new Error('No JSON object in the reply')
+  }
   return JSON.parse(cleaned.slice(start, end + 1))
 }
 
@@ -127,7 +133,7 @@ async function aiPlan(facts) {
   return { problem }
 }
 
-// ---------- HTTP ----------
+//  HTTP
 const app = express()
 app.use(express.json({ limit: '2kb' }))
 
@@ -138,12 +144,16 @@ app.get('/api/health', (request, response) => {
 app.post('/api/action-plan', async (request, response) => {
   const code = typeof request.body?.countryCode === 'string' ? request.body.countryCode.toUpperCase() : ''
   const inputs = countryInputs(code)
-  if (!inputs) return response.status(400).json({ error: 'Send a known countryCode, e.g. MOZ.' })
+  if (!inputs) {
+    return response.status(400).json({ error: 'Send a known countryCode, e.g. MOZ.' })
+  }
 
   const facts = buildPlanFacts(inputs)
   if (aiAvailable()) {
     const result = await aiPlan(facts)
-    if (result.plan) return response.json({ plan: result.plan, source: 'ai', model: modelName() })
+    if (result.plan) {
+      return response.json({ plan: result.plan, source: 'ai', model: modelName() })
+    }
     console.warn(`Action plan for ${code}: using the rule-based plan because ${result.problem}.`)
     return response.json({ plan: rulePlan(inputs), source: 'rules', note: 'AI unavailable' })
   }

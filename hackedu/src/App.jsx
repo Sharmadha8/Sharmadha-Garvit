@@ -1,6 +1,4 @@
-// App: loads the data once, holds shared state (layer, dialogs) and picks the page for the route.
-// A country report lives at #/country/CODE over the Explore page: the camera flies to the
-// country first, then the report (and its blurred backdrop) appears. Direct links and Back work.
+// Routes and shared page state.
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import './App.css'
 import { getCountryShapes } from './api/geo'
@@ -33,8 +31,8 @@ const ResourceExchange = lazy(() => import('./pages/ResourceExchange'))
 const pageSkeleton = <main className="tracker-page"><Skeleton label="Loading the page…" /></main>
 
 // The 3D globe needs WebGL. Without it (or on small screens) Explore shows a flat map instead.
-function browserHasWebGL() {
-  try {
+function browserHasWebGL(){
+  try{
     const canvas = document.createElement('canvas')
     return Boolean(canvas.getContext('webgl2') || canvas.getContext('webgl'))
   } catch {
@@ -44,10 +42,12 @@ function browserHasWebGL() {
 const hasWebGL = browserHasWebGL()
 const NARROW = '(max-width: 699px)'
 // Where the globe will be shown, start downloading it now, alongside the data.
-if (hasWebGL && !window.matchMedia(NARROW).matches) loadGlobe()
+if(hasWebGL && !window.matchMedia(NARROW).matches) {
+  loadGlobe()
+}
 
 // True while the screen is narrower than 700px (updates when the window is resized).
-function useNarrowScreen() {
+function useNarrowScreen(){
   const [narrow, setNarrow] = useState(() => window.matchMedia(NARROW).matches)
   useEffect(() => {
     const query = window.matchMedia(NARROW)
@@ -58,7 +58,7 @@ function useNarrowScreen() {
   return narrow
 }
 
-export default function App() {
+export default function App(){
   const [data, setData] = useState(null)
   const [error, setError] = useState(null)
   const [activeLayer, setActiveLayer] = useState(DEFAULT_LAYER)
@@ -79,16 +79,20 @@ export default function App() {
     let cancelled = false
     Promise.all([getCountryShapes(), getCountryStats(), getAnalysis(), getFindings()])
       .then(([features, stats, analysis, findings]) => {
-        if (!cancelled) setData({ features, stats, analysis, findings })
+        if(!cancelled) {
+          setData({ features, stats, analysis, findings })
+        }
       })
-      .catch((loadError) => { if (!cancelled) setError(loadError) })
+      .catch((loadError) => { if(!cancelled) {
+        setError(loadError)
+      } })
     return () => { cancelled = true }
   }, [])
 
   // Ctrl/Cmd + K opens the country search.
   useEffect(() => {
-    function handleKey(event) {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+    function handleKey(event){
+      if((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k'){
         event.preventDefault()
         setDialog('search')
       }
@@ -104,9 +108,11 @@ export default function App() {
   // Country reveal: fly the camera to the country, THEN show the report.
   // A direct link waits for the globe to be ready (with a fallback so it never hangs).
   useEffect(() => {
-    if (!countryCode || !data) return undefined
+    if(!countryCode || !data) {
+      return undefined
+    }
     const point = shapesByCode.get(countryCode)?.__centroid
-    if (!lite && point && !globeReady) {
+    if(!lite && point && !globeReady){
       const fallback = window.setTimeout(() => setRevealedVisit(visit), 5000)
       return () => window.clearTimeout(fallback)
     }
@@ -118,7 +124,9 @@ export default function App() {
 
   // Globe click, map tap, search and list links all go through the URL.
   const selectCountry = useCallback((code) => {
-    if (!code) return
+    if(!code) {
+      return
+    }
     setDialog(null)
     openedInApp.current = true
     navigate(countryLink(code))
@@ -126,10 +134,10 @@ export default function App() {
 
   // Close the report: Back if we opened it, otherwise go to Explore.
   const closeReport = useCallback(() => {
-    if (openedInApp.current) {
+    if(openedInApp.current){
       openedInApp.current = false
       window.history.back()
-    } else {
+    } else{
       navigate('#/')
     }
   }, [])

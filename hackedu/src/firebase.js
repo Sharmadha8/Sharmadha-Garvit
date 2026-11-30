@@ -31,7 +31,7 @@ export const SETUP_CHECKLIST = [
   'Restart npm run dev. (Or skip all this locally: npm run emulators, and set VITE_USE_EMULATORS=true.)',
 ]
 
-if (!firebaseReady && typeof window !== 'undefined') {
+if(!firebaseReady && typeof window !== 'undefined'){
   const steps = SETUP_CHECKLIST.map((step, i) => `  ${i + 1}. ${step}`).join(String.fromCharCode(10))
   console.warn('EcoScope: Firebase is not configured, so Tracker and Exchange are off. To turn them on:' + String.fromCharCode(10) + steps)
 }
@@ -40,12 +40,12 @@ let app = null
 let auth = null
 let db = null
 
-if (firebaseReady) {
+if(firebaseReady){
   app = getApps()[0] ?? initializeApp(firebaseConfig)
   auth = getAuth(app)
   db = getFirestore(app)
 
-  if (usingEmulators) {
+  if(usingEmulators){
     connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true })
     connectFirestoreEmulator(db, '127.0.0.1', 8080)
   }

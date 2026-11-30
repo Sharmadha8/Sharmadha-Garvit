@@ -1,37 +1,59 @@
-// Explore intro: the one-time typewriter headline, the world stat line and one next step.
-// The numbers come from findings.json (stalledProgress), never typed in by hand.
+// Globe heading. Figures come from findings.json.
 import { useEffect, useState } from 'react'
-
-const title = 'View analysis throughout the world'
+const title = 'School data around the world'
 
 // Scroll to the findings below the globe (a hash link would change the page route).
-function scrollToFindings() {
+function scrollToFindings(){
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   document.getElementById('key-findings')?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' })
 }
 
-export default function Intro({ stalled, onMethods }) {
+export default function Intro({ stalled, onMethods }){
   const [letters, setLetters] = useState(0)
 
   useEffect(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-
-    // Type the heading once and reserve its full height while it appears.
+    const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
+    let timer
     let count = 0
-    const timer = window.setInterval(() => {
-      count += 1
-      setLetters(count)
-      if (count === title.length) window.clearInterval(timer)
-    }, 48)
-    return () => window.clearInterval(timer)
-  }, [])
+    let deleting = false
 
+    function type(){
+      count += deleting ? -1 : 1
+      setLetters(count)
+
+      let delay = deleting ? 45 : 90
+      if(count === title.length){
+        deleting = true
+        delay = 2000
+      } else if(count === 0){
+        deleting = false
+        delay = 600
+      }
+      timer = window.setTimeout(type, delay)
+    }
+
+    function restart(){
+      window.clearTimeout(timer)
+      count = 0
+      deleting = false
+      if(!motion.matches){
+        timer = window.setTimeout(type, 300)
+      }
+    }
+
+    restart()
+    motion.addEventListener('change', restart)
+    return () => {
+      window.clearTimeout(timer)
+      motion.removeEventListener('change', restart)
+    }
+  }, [])
   return (
     <section className="intro">
       <h1 className="intro-title" aria-label={title}>
-        <span className="intro-title-measure" aria-hidden="true">{title}</span>
-        <span className="intro-title-typed" aria-hidden="true">
-          {title.slice(0, letters)}{letters < title.length && <i className="intro-caret" />}
+        <span className="intro-title-space" aria-hidden="true">{title}</span>
+        <span className="intro-title-animation" aria-hidden="true">
+          {title.slice(0, letters)}<span className="intro-caret" />
         </span>
       </h1>
 
@@ -44,10 +66,10 @@ export default function Intro({ stalled, onMethods }) {
         </figure>
       )}
 
-      <p className="intro-guide">Pick a layer to compare countries. Select a country to see why children leave and what can help.</p>
-      <button type="button" className="trends-link" onClick={scrollToFindings}>See the key findings <span aria-hidden="true">↓</span></button>
+      <p className="intro-guide">Choose a map layer, then click a country to see its school data.</p>
+      <button type="button" className="trends-link" onClick={scrollToFindings}>What we found <span aria-hidden="true">↓</span></button>
       {onMethods && (
-        <button type="button" className="trends-link methods-link" onClick={onMethods}>How we analyzed this</button>
+        <button type="button" className="trends-link methods-link" onClick={onMethods}>How we worked this out</button>
       )}
     </section>
   )

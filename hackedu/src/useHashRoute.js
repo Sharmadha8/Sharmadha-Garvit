@@ -24,18 +24,32 @@ const PATHS = [
 
 // "#/exchange?need=books" → { route: 'exchange', params: URLSearchParams, code: null }
 // "#/country/moz"        → { route: 'country', params, code: 'MOZ' }
-export function parseHash(hash) {
+export function parseHash(hash){
   const [path, query = ''] = hash.replace(/^#/, '').split('?')
-  const route = PATHS.find(([prefix]) => path === prefix || path.startsWith(prefix + '/'))?.[1] ?? 'globe'
-  const code = route === 'country' ? decodeURIComponent(path.split('/')[2] ?? '').toUpperCase() || null : null
-  return { route: route === 'country' && !code ? 'globe' : route, params: new URLSearchParams(query), code }
+  let route = 'globe'
+  for(const [prefix, name] of PATHS){
+    if(path === prefix || path.startsWith(prefix + '/')){
+      route = name
+      break
+    }
+  }
+
+  let code = null
+  if(route === 'country'){
+    code = decodeURIComponent(path.split('/')[2] ?? '').toUpperCase() || null
+    if(!code){
+      route = 'globe'
+    }
+  }
+
+  return { route, params: new URLSearchParams(query), code }
 }
 
 export const countryLink = (code) => `#/country/${encodeURIComponent(code)}`
 
 // `visit` goes up on every navigation, so reopening the same country counts as a new visit
 // (the camera flies again before the report appears).
-export function useHashRoute() {
+export function useHashRoute(){
   const [location, setLocation] = useState(() => ({ hash: window.location.hash, visit: 0 }))
 
   useEffect(() => {
@@ -47,18 +61,20 @@ export function useHashRoute() {
   return useMemo(() => ({ ...parseHash(location.hash), hash: location.hash, visit: location.visit }), [location])
 }
 
-export function goTo(route) {
+export function goTo(route){
   window.location.hash = ROUTES[route]
 }
 
 // Go to any hash, e.g. navigate('#/exchange?need=books').
-export function navigate(hash) {
+export function navigate(hash){
   window.location.hash = hash
 }
 
 // Link to the Exchange with the "I need" form prefilled, e.g. exchangeNeedLink('learning-kits', 12).
-export function exchangeNeedLink(itemSlug, quantity) {
+export function exchangeNeedLink(itemSlug, quantity){
   const params = new URLSearchParams({ need: itemSlug })
-  if (quantity) params.set('qty', String(quantity))
+  if(quantity) {
+    params.set('qty', String(quantity))
+  }
   return `${ROUTES.exchange}?${params}`
 }

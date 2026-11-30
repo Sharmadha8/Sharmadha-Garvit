@@ -6,7 +6,7 @@ import { fmt } from './format.js'
 
 const pct = fmt.pct
 
-export function suggestVenue(country) {
+export function suggestVenue(country){
   const gap = country?.gap
   const primary = country?.primary
   const secondary = country?.secondary
@@ -24,7 +24,7 @@ export function suggestVenue(country) {
     result: gap ? `${pct(gap.primary)} primary, ${fmt.number(gap.value)}-point drop (${gap.year})` : 'No same-year enrolment data',
     matched: rule1,
   })
-  if (rule1) {
+  if(rule1){
     return result('end_of_primary', checks, [
       `In ${gap.year}, ${pct(gap.primary)} of primary-age children were enrolled in primary school, but ${pct(gap.secondary)} of secondary-age young people were in secondary school, a ${fmt.number(gap.value)}-point drop.`,
       'Teaching it before primary ends reaches learners who may not continue to secondary.',
@@ -42,10 +42,14 @@ export function suggestVenue(country) {
     ].join('; '),
     matched: lowSchooling || lowPrimary,
   })
-  if (lowSchooling || lowPrimary) {
+  if(lowSchooling || lowPrimary){
     const why = []
-    if (lowSchooling) why.push(`In ${noSchooling.year}, ${pct(noSchooling.value)} of the population had no formal education.`)
-    if (lowPrimary) why.push(`In ${primary.year}, primary net enrolment was ${pct(primary.value)}.`)
+    if(lowSchooling) {
+      why.push(`In ${noSchooling.year}, ${pct(noSchooling.value)} of the population had no formal education.`)
+    }
+    if(lowPrimary) {
+      why.push(`In ${primary.year}, primary net enrolment was ${pct(primary.value)}.`)
+    }
     why.push('A community session reaches people a classroom would miss.')
     return result('community', checks, why)
   }
@@ -57,9 +61,9 @@ export function suggestVenue(country) {
     result: secondary ? `${pct(secondary.value)} secondary (${secondary.year})` : 'Secondary: no data',
     matched: rule3,
   })
-  if (rule3) {
+  if(rule3){
     const why = [`In ${secondary.year}, secondary net enrolment was ${pct(secondary.value)}, so most young people can be reached at school.`]
-    if (learning && learning.value < inClass.handsOnBelowLearning) {
+    if(learning && learning.value < inClass.handsOnBelowLearning){
       why.push(`Learning-adjusted years were ${fmt.number(learning.value)} in ${learning.year} (below ${inClass.handsOnBelowLearning}), so a hands-on activity helps learners practise the idea, not only read about it.`)
     }
     return result('in_class', checks, why)
@@ -73,11 +77,13 @@ export function suggestVenue(country) {
     !secondary && 'secondary enrolment',
   ].filter(Boolean)
   const why = ['The national figures do not point clearly to one setting.']
-  if (missing.length) why.push(`These datasets have no figure for ${missing.join(', ')}.`)
+  if(missing.length) {
+    why.push(`These datasets have no figure for ${missing.join(', ')}.`)
+  }
   why.push('Check locally: how many learners finish primary, which community spaces exist, and who could keep shared materials.')
   return result('local_context', checks, why)
 }
 
-function result(id, checks, reasons) {
+function result(id, checks, reasons){
   return { id, ...VENUES[id], reasons, checks }
 }

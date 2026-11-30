@@ -1,8 +1,4 @@
-// Watches the signed-in user and their profile, and shares both through AuthContext.
-// `loading` stays true until we know the user AND whether their profile exists,
-// so pages don't flash the wrong screen while Firebase starts up.
-// Demo mode: an anonymous user with no profile gets the demo school profile created here,
-// so it works the same after a refresh or if the first attempt was interrupted.
+// Keep the signed-in user and both profile documents in sync.
 import { useEffect, useMemo, useState } from 'react'
 import { onAuthStateChanged } from 'firebase/auth'
 import { doc, onSnapshot } from 'firebase/firestore'
@@ -10,11 +6,13 @@ import { auth, db, firebaseReady } from '../firebase'
 import { createDemoAccount } from '../profile/profileApi'
 import { AuthContext } from './authContext'
 
-export default function AuthProvider({ children }) {
+export default function AuthProvider({ children }){
   const [state, setState] = useState({ user: null, publicProfile: null, privateInfo: null, loading: firebaseReady, error: null })
 
   useEffect(() => {
-    if (!firebaseReady) return
+    if(!firebaseReady) {
+      return
+    }
 
     let stopProfile = () => {}
     let stopPrivate = () => {}
@@ -22,7 +20,7 @@ export default function AuthProvider({ children }) {
     const stopAuth = onAuthStateChanged(auth, (user) => {
       stopProfile()
       stopPrivate()
-      if (!user) {
+      if(!user){
         setState({ user: null, publicProfile: null, privateInfo: null, loading: false, error: null })
         return
       }
@@ -36,7 +34,7 @@ export default function AuthProvider({ children }) {
         latest[part] = data
         const bothAnswered = latest.public !== undefined && latest.private !== undefined
         const needsDemo = bothAnswered && user.isAnonymous && !latest.public
-        if (needsDemo && !creatingDemo) {
+        if(needsDemo && !creatingDemo){
           creatingDemo = true
           createDemoAccount(user).catch(fail)
         }

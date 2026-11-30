@@ -3,18 +3,18 @@
 import { useState } from 'react'
 import { parsePastedList, PASTE_EXAMPLE, PASTE_FORMAT } from '../../tracker/students'
 
-export default function PasteList({ onAdd, onCancel }) {
+export default function PasteList({ onAdd, onCancel }){
   const [text, setText] = useState('')
   const [rows, setRows] = useState(null)
   const [saving, setSaving] = useState(false)
   const good = rows?.filter((row) => !row.errors.length) ?? []
   const bad = rows?.filter((row) => row.errors.length) ?? []
 
-  async function add() {
+  async function add(){
     setSaving(true)
     const ok = await onAdd(good.map((row) => row.value))
     setSaving(false)
-    if (ok) { setText(''); setRows(null) }
+    if(ok){ setText(''); setRows(null) }
   }
 
   return (

@@ -43,9 +43,7 @@ TARGET_YEAR = 2030
 SERIES_FROM = 2000
 
 
-# ---------------------------------------------------------------------------
 # Small helpers
-# ---------------------------------------------------------------------------
 
 def num(value, digits=4):
     """Plain JSON number (or None) from numpy/pandas values."""
@@ -78,9 +76,7 @@ def spearman(a, b):
     return {"rho": num(pair.corr(method="spearman").iloc[0, 1], 3), "n": int(len(pair))}
 
 
-# ---------------------------------------------------------------------------
 # 1. Load and tidy the four CSVs into one panel: one row per (code, year)
-# ---------------------------------------------------------------------------
 
 def load(filename, keyword_to_column):
     """Read one CSV and give its value columns short names by matching keywords in the header."""
@@ -133,9 +129,7 @@ def latest_rows(column):
     return rows.loc[rows.groupby("code")["year"].idxmax()].set_index("code")
 
 
-# ---------------------------------------------------------------------------
 # 2. Latest figures per country (each indicator independently)
-# ---------------------------------------------------------------------------
 
 latest = {column: latest_rows(column) for column in
           ["learning", "no_schooling", "primary", "secondary", "gap", "gpb_secondary", "gpb_tertiary", "oos_total"]}
@@ -168,9 +162,7 @@ for code in codes:
         stats[code]["outOfSchool"]["value"] = int(stats[code]["outOfSchool"]["value"])
 
 
-# ---------------------------------------------------------------------------
 # 3. MODEL 1: country types (KMeans clustering)
-# ---------------------------------------------------------------------------
 
 FEATURES = ["gap", "learningYears", "noSchoolingPct", "girlsPerBoySecondary"]
 TYPE_INFO = {
@@ -234,9 +226,7 @@ order = ["not_reaching", "enrols_then_loses", "uneven", "on_track"]
 types_out.sort(key=lambda t: order.index(t["id"]))
 
 
-# ---------------------------------------------------------------------------
 # 4. MODEL 2: 2030 outlook for secondary enrolment (trend forecast + backtest)
-# ---------------------------------------------------------------------------
 
 def secondary_points(code):
     rows = panel[(panel["code"] == code) & (panel["year"] >= SERIES_FROM) & panel["secondary"].notna()]
@@ -328,9 +318,7 @@ for code in eligible:
     }
 
 
-# ---------------------------------------------------------------------------
 # 5. MODEL 3: world out-of-school projection
-# ---------------------------------------------------------------------------
 
 world_oos = world_rows.assign(total=world_rows["oos_girls"] + world_rows["oos_boys"]).dropna(subset=["total"])
 world_series = world_oos.set_index("year")["total"]
@@ -346,9 +334,7 @@ world_projection = {"trend2013to2019": projection(2013, 2019), "trend2010to2019"
                     "headline": "trend2013to2019"}
 
 
-# ---------------------------------------------------------------------------
 # 6. Findings (every number computed here)
-# ---------------------------------------------------------------------------
 
 frame = pd.DataFrame.from_dict({code: {
     "gap": s["gap"]["value"] if s["gap"] else None,
@@ -435,9 +421,7 @@ findings = {
 }
 
 
-# ---------------------------------------------------------------------------
 # 7. Write the files
-# ---------------------------------------------------------------------------
 
 OUT.mkdir(parents=True, exist_ok=True)
 for old_file in ("countries.json", "series.json"):   # older output names, no longer used
@@ -501,9 +485,7 @@ write_json(OUT / "world.json", {
 })
 
 
-# ---------------------------------------------------------------------------
 # 8. Report and sanity checks (fail loudly)
-# ---------------------------------------------------------------------------
 
 print(f"Countries: {len(stats)}  |  series files: {len(stats)}  |  output: {OUT}")
 print(f"Model 1  k={chosen_k}  silhouette k3={fits[3]['silhouette']:.3f} k4={fits[4]['silhouette']:.3f}  n={len(cluster_table)}")

@@ -8,34 +8,36 @@ import { rulePlan } from '../report/actionPlan'
 
 const REQUEST_TIMEOUT_MS = 30000 // the server itself gives up on the model after ~20 s
 
-async function requestPlan(code, inputs) {
-  try {
+async function requestPlan(code, inputs){
+  try{
     const response = await fetch('/api/action-plan', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ countryCode: code }),
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     })
-    if (!response.ok) throw new Error(`Server answered ${response.status}`)
+    if(!response.ok) {
+      throw new Error(`Server answered ${response.status}`)
+    }
     return await response.json()
   } catch {
     return { plan: rulePlan(inputs), source: 'rules', note: 'AI unavailable' }
   }
 }
 
-function List({ items }) {
+function List({ items }){
   return <ul>{items.map((item) => <li key={item}>{item}</li>)}</ul>
 }
 
-export default function ActionPlan({ code, inputs, onNavigate }) {
+export default function ActionPlan({ code, inputs, onNavigate }){
   const [state, setState] = useState({ status: 'idle', result: null })
 
-  async function generate() {
+  async function generate(){
     setState({ status: 'loading', result: null })
     setState({ status: 'done', result: await requestPlan(code, inputs) })
   }
 
-  if (state.status !== 'done') {
+  if(state.status !== 'done'){
     return (
       <div className="action-plan-start">
         <button type="button" className="action-plan-btn" onClick={generate} disabled={state.status === 'loading'}>

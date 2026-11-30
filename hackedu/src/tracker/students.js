@@ -8,22 +8,36 @@ export const EMPTY_STUDENT = { label: '', gender: '', attendance: '', ageForGrad
 const ids = (list) => list.map((entry) => entry.id)
 
 // Check a student form. Returns { errors, value } where value is ready to save.
-export function validateStudent(form) {
+export function validateStudent(form){
   const errors = {}
   const label = String(form.label ?? '').trim()
-  if (!label) errors.label = 'Enter a code or first name.'
-  else if (label.length > LABEL_MAX) errors.label = `Keep it under ${LABEL_MAX} characters.`
+  if(!label) {
+    errors.label = 'Enter a code or first name.'
+  }
+  else if(label.length > LABEL_MAX) {
+    errors.label = `Keep it under ${LABEL_MAX} characters.`
+  }
   // One word only, so full names can't be stored.
-  else if (/\s/.test(label)) errors.label = 'Use one first name or a code, not a full name.'
-  if (!ids(GENDERS).includes(form.gender)) errors.gender = 'Choose girl or boy.'
+  else if(/\s/.test(label)) {
+    errors.label = 'Use one first name or a code, not a full name.'
+  }
+  if(!ids(GENDERS).includes(form.gender)) {
+    errors.gender = 'Choose girl or boy.'
+  }
   const attendanceText = String(form.attendance ?? '').trim().replace('%', '')
   const attendance = Number(attendanceText)
-  if (attendanceText === '' || !Number.isInteger(attendance) || attendance < 0 || attendance > 100) {
+  if(attendanceText === '' || !Number.isInteger(attendance) || attendance < 0 || attendance > 100){
     errors.attendance = 'Enter a whole number from 0 to 100.'
   }
-  if (!ids(AGE_FOR_GRADE).includes(form.ageForGrade)) errors.ageForGrade = 'Choose an age-for-grade.'
-  if (!ids(TEST_RESULTS).includes(form.test)) errors.test = 'Choose a test result.'
-  if (!ids(READING_LEVELS).includes(form.reading)) errors.reading = 'Choose a reading level.'
+  if(!ids(AGE_FOR_GRADE).includes(form.ageForGrade)) {
+    errors.ageForGrade = 'Choose an age-for-grade.'
+  }
+  if(!ids(TEST_RESULTS).includes(form.test)) {
+    errors.test = 'Choose a test result.'
+  }
+  if(!ids(READING_LEVELS).includes(form.reading)) {
+    errors.reading = 'Choose a reading level.'
+  }
   return {
     errors,
     value: { label, gender: form.gender, attendance, ageForGrade: form.ageForGrade, test: form.test, reading: form.reading },
@@ -44,7 +58,7 @@ export const PASTE_EXAMPLE = 'Amina, girl, 92, on age, pass, sentences\nT07, boy
 
 // One student per line; columns separated by commas or tabs (a spreadsheet copy uses tabs).
 // Returns [{ line, value, errors }] so the teacher can see and fix any bad lines before adding.
-export function parsePastedList(text) {
+export function parsePastedList(text){
   return text.split(/\r?\n/).map((line, index) => ({ line, number: index + 1 })).filter(({ line }) => line.trim())
     .map(({ line, number }) => {
       const [label, gender, attendance, age, test, reading] = line.split(/\t|,/).map((cell) => cell.trim())

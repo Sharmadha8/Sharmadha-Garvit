@@ -1,4 +1,4 @@
-/* ---------- Page shell ---------- */
+/* Page shell */
 .app {
   height: 100vh;
   display: flex;
@@ -9,7 +9,7 @@
     var(--bg);
 }
 
-/* ---------- Header ---------- */
+/* Header */
 .header {
   height: var(--header-h);
   flex-shrink: 0;
@@ -43,7 +43,7 @@
   min-width: 0;
   height: 100%;
 }
-/* View tabs: a thin underline marks the active view. */
+/* Main navigation */
 .header-tabs {
   display: flex;
   gap: 4px;
@@ -52,23 +52,25 @@
 .header-tab {
   display: inline-flex;
   align-items: center;
-  padding: 0 10px;
+  padding: 0 16px;
   color: var(--text-2);
-  font-size: 14px;
+  font-size: 15px;
+  font-weight: 600;
   text-decoration: none;
   white-space: nowrap;
   border-bottom: 2px solid transparent;
   margin-bottom: -1px;
   transition: color var(--fast) var(--ease);
 }
-.header-tab:hover { color: var(--text); }
+.header-tab:hover { color: var(--text); background: #ffffff05; }
 .header-tab.is-active {
   color: var(--text);
-  border-bottom-color: var(--active);
+  border-bottom-color: var(--accent);
+  background: #ffffff04;
 }
 .header-btn-icon { display: none; }
 
-/* ---------- Buttons ---------- */
+/* Buttons */
 .text-btn,
 .outline-btn {
   display: inline-flex;
@@ -101,7 +103,7 @@
   border-color: rgba(175, 189, 209, 0.4);
   background: rgba(175, 189, 209, 0.06);
 }
-/* ---------- Stage (everything under the header) ---------- */
+/* Stage (everything under the header) */
 .stage {
   position: relative;
   flex: 1;
@@ -128,7 +130,7 @@
   cursor: grab;
 }
 
-/* ---------- Intro (left) ---------- */
+/* Intro (left) */
 .intro {
   position: absolute;
   z-index: 2;
@@ -148,22 +150,30 @@
   font-size: clamp(36px, 4.2vw, 58px);
   font-weight: 500;
   line-height: 1.03;
-  letter-spacing: -0.045em;
+  letter-spacing: -0.025em;
 }
-.intro-title-measure {
+.intro-title-space {
   display: block;
   visibility: hidden;
 }
-.intro-title-typed {
+.intro-title-animation {
   position: absolute;
   inset: 0;
 }
 .intro-caret {
   display: inline-block;
   width: 2px;
-  height: .77em;
-  margin-left: 3px;
+  height: .8em;
+  margin-left: 2px;
   background: var(--accent);
+  animation: caret-blink 900ms step-end infinite;
+}
+@keyframes caret-blink {
+  50% { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .intro-title-space { visibility: visible; }
+  .intro-title-animation { display: none; }
 }
 .intro-figure {
   margin: 21px 0 14px;
@@ -195,12 +205,8 @@
 .trends-link:hover {
   border-color: var(--active);
 }
-@media (prefers-reduced-motion: reduce) {
-  .intro-title-measure { visibility: visible; }
-  .intro-title-typed { display: none; }
-}
 
-/* ---------- Reset control ---------- */
+/* Reset control */
 .globe-controls {
   position: absolute;
   z-index: 2;
@@ -257,7 +263,7 @@
   opacity: 1;
 }
 
-/* ---------- Layer dock (bottom centre) ---------- */
+/* Layer dock (bottom centre) */
 .dock-wrap {
   position: absolute;
   z-index: 2;
@@ -328,7 +334,7 @@
   color: var(--label);
 }
 
-/* ---------- Hover tooltip (follows the pointer) ---------- */
+/* Hover tooltip (follows the pointer) */
 .tooltip {
   position: fixed;
   left: 0;
@@ -357,7 +363,7 @@
   color: var(--label);
 }
 
-/* ---------- Small screens: globe centred, intro on top ---------- */
+/* Small screens: globe centred, intro on top */
 @media (max-width: 900px) {
   /* Globe goes between the intro (top) and the dock (bottom). */
   .globe-wrap {
@@ -599,18 +605,10 @@
 .report-glass, .country-report .trend-chart {
   min-width: 0;
   padding: 14px 15px;
-  border: 1px solid #a9c1e135;
-  border-top-color: #dce8f25c;
-  border-radius: 10px;
-  background: linear-gradient(145deg, #293c548c, #141e31b3);
-  box-shadow: 0 10px 27px #050a164a;
-  backdrop-filter: blur(9px);
-  animation: report-rise 440ms var(--ease) both;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
 }
-.report-glass:nth-child(2) { animation-delay: 55ms; }
-.report-glass:nth-child(3) { animation-delay: 110ms; }
-.country-report .trend-chart { animation-delay: 130ms; }
-.country-report .trend-chart:nth-child(2) { animation-delay: 180ms; }
 @keyframes report-rise {
   from { opacity: 0; transform: translateY(12px); }
   to { opacity: 1; transform: translateY(0); }
@@ -896,7 +894,8 @@
 .venue-details summary {
   cursor: pointer;
   color: var(--active);
-  font-size: 12.5px;
+  font-size: 14px;
+  font-weight: 600;
 }
 .venue-details ol {
   display: grid;
@@ -1052,7 +1051,7 @@
   }
 }
 
-/* ---------- Resource Exchange (#/exchange) ---------- */
+/* Resource Exchange (#/exchange) */
 .exchange-page {
   flex: 1;
   min-height: 0;
@@ -1097,12 +1096,14 @@
 }
 .form-field label {
   color: var(--text-2);
-  font-size: 12.5px;
+  font-size: 14px;
+  font-weight: 600;
 }
 .form-field input, .form-field select, .form-field textarea {
   width: 100%;
   min-width: 0;
-  padding: 8px 9px;
+  padding: 10px 12px;
+  min-height: 44px;
   border: 1px solid var(--border);
   border-radius: var(--radius-control);
   background: #0b1424;
@@ -1168,7 +1169,7 @@
   .form-row { grid-template-columns: 1fr; }
 }
 
-/* ---------- Account pages: login, profile, messages ---------- */
+/* Account pages: login, profile, messages */
 .auth-page {
   flex: 1;
   min-height: 0;
@@ -1192,7 +1193,7 @@
   font-weight: 500;
   letter-spacing: -0.02em;
 }
-.auth-lead { margin: 0; color: var(--text-2); font-size: 14px; }
+.auth-lead { margin: 0; max-width: 62ch; color: var(--text-2); font-size: 16px; line-height: 1.55; }
 .google-btn {
   display: inline-flex;
   align-items: center;
@@ -1348,7 +1349,7 @@
 .user-menu-panel a:hover, .user-menu-panel button:hover { background: rgba(175, 189, 209, 0.08); }
 a.text-btn { text-decoration: none; }
 
-/* ---------- Exchange on Firestore: top bar, tabs, results ---------- */
+/* Exchange on Firestore: top bar, tabs, results */
 
 .exchange-tabs {
   display: flex;
@@ -1393,11 +1394,11 @@ a.text-btn { text-decoration: none; }
 }
 .empty-state p { margin: 0; }
 
-/* ---------- Messages (#/messages) ---------- */
+/* Messages (#/messages) */
 
 /* Temporary demo placeholders in the Matches tab */
 
-/* ---------- Header (Phase 2): wordmark + tagline, tabs, actions, mobile menu ---------- */
+/* Header (Phase 2): wordmark + tagline, tabs, actions, mobile menu */
 .header { gap: 20px; }
 .header-left { flex: none; }
 .wordmark-text { display: flex; flex-direction: column; line-height: 1.15; }
@@ -1442,7 +1443,7 @@ a.text-btn { text-decoration: none; }
   .header-nav.is-open .header-actions button { min-height: 44px; justify-content: flex-start; }
 }
 
-/* ---------- Explore page: globe on top, findings below (scrolls) ---------- */
+/* Explore page: globe on top, findings below (scrolls) */
 .explore-page {
   flex: 1;
   min-height: 0;
@@ -1546,7 +1547,7 @@ a.text-btn { text-decoration: none; }
 .intro-figure strong { font-size: clamp(16px, 1.55vw, 21px); line-height: 1.3; }
 .intro-figure figcaption { max-width: 34ch; }
 
-/* ---------- Country report (Phase 3): badges, outlook card, action plan ---------- */
+/* Country report (Phase 3): badges, outlook card, action plan */
 .report-badges { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .badge-pill {
   display: inline-flex;
@@ -1628,7 +1629,7 @@ a.text-btn { text-decoration: none; }
   .country-report::backdrop { background: #fff !important; backdrop-filter: none !important; }
 }
 
-/* ---------- Phase 4: demo mode, role choice, setup checklist ---------- */
+/* demo mode, role choice, setup checklist */
 .user-menu { display: flex; align-items: center; gap: 8px; }
 .demo-badge {
   display: inline-flex;
@@ -1638,7 +1639,7 @@ a.text-btn { text-decoration: none; }
   border-radius: 999px;
   background: #ffc89018;
   color: #ffd9b0;
-  font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+  font-family: var(--font-mono, monospace);
   font-size: 11px;
   white-space: nowrap;
 }
@@ -1686,7 +1687,7 @@ a.text-btn { text-decoration: none; }
 .place-results button { min-height: 40px; }
 .setup-steps { display: grid; gap: 8px; margin: 0 0 18px; padding-left: 20px; line-height: 1.5; }
 
-/* ---------- Phase 5: Transition Tracker ---------- */
+/* Transition Tracker */
 .tracker-page {
   flex: 1;
   min-height: 0;
@@ -1694,9 +1695,9 @@ a.text-btn { text-decoration: none; }
   padding: 28px var(--gutter) 64px;
 }
 .tracker-page > * { max-width: 1080px; margin-left: auto; margin-right: auto; }
-.tracker-header { display: grid; gap: 6px; margin-bottom: 18px; }
-.tracker-header h1 { margin: 0; font-size: clamp(24px, 3.4vw, 34px); font-weight: 500; line-height: 1.15; }
-.tracker-header .panel-tag { display: flex; gap: 8px; align-items: center; width: fit-content; }
+.tracker-header { display: grid; gap: 10px; margin-bottom: 26px; padding-bottom: 20px; border-bottom: 1px solid var(--border); }
+.tracker-header h1 { margin: 0; max-width: 32ch; font-size: clamp(28px, 3.4vw, 38px); font-weight: 600; line-height: 1.15; letter-spacing: -0.02em; }
+.tracker-header .panel-tag { display: flex; gap: 8px; align-items: center; width: fit-content; padding: 0; border: 0; background: none; color: var(--accent); font-size: 14px; font-weight: 600; }
 .tracker-page h2 { font-size: 19px; font-weight: 500; margin: 0; }
 .tracker-page section { margin-top: 22px; }
 
@@ -1803,24 +1804,25 @@ a.text-btn { text-decoration: none; }
   .tracker-page { overflow: visible; }
 }
 
-/* ---------- Phase 6: Exchange ---------- */
-.exchange-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px 20px; padding: 12px 16px; }
+/* Exchange */
+.exchange-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px 24px; padding: 16px 18px; }
 .radius-control { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 15px; }
 .radius-control select, .confirm-body input { min-height: 36px; padding: 0 8px; border: 1px solid var(--border); border-radius: var(--radius-control); background: #0b1424; color: var(--text); font: inherit; }
 .exchange-bar .reuse-counter { display: flex; align-items: center; gap: 8px; margin: 0; padding: 0; border: 0; background: none; color: #c9d6e6; font-size: 14px; }
 .reuse-counter strong { color: #8fc6a0; font-size: 18px; font-weight: 500; }
 
-.exchange-choices { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
+.exchange-choices { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 20px; }
 .exchange-choice {
-  display: flex; align-items: center; gap: 14px; min-height: 76px; padding: 14px 18px;
+  display: flex; align-items: center; gap: 16px; min-height: 96px; padding: 20px;
   border: 1px solid var(--border); border-radius: var(--radius-panel); background: var(--surface);
   color: var(--text); text-align: left; cursor: pointer; transition: border-color var(--fast) var(--ease), background var(--fast) var(--ease);
 }
-.exchange-choice:hover, .exchange-choice.is-active { border-color: var(--accent); background: #ffc89012; }
+.exchange-choice:hover { border-color: #aebdd26b; background: #172235; }
+.exchange-choice.is-active { border-color: var(--accent); background: #ffc8900a; box-shadow: inset 3px 0 var(--accent); }
 .exchange-choice:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .exchange-choice span { display: grid; gap: 2px; }
-.exchange-choice strong { font-size: 18px; font-weight: 500; }
-.exchange-choice small { color: #aebdd2; font-size: 13px; }
+.exchange-choice strong { font-size: 20px; font-weight: 600; }
+.exchange-choice small { color: var(--text-2); font-size: 15px; }
 .exchange-choice svg { color: var(--accent); flex: none; }
 .donor-prompt { margin: 12px 0 0; padding: 10px 14px; border-left: 3px solid var(--accent); background: #ffc8900d; font-size: 14px; }
 
@@ -1874,7 +1876,7 @@ a.text-btn { text-decoration: none; }
   .match-card > .panel-btn, .match-card > .panel-actions { grid-column: 1 / -1; justify-self: start; }
 }
 
-/* ---------- Phase 7: skeletons and small notes ---------- */
+/* skeletons and small notes */
 .skeleton { display: grid; gap: 12px; margin-top: 8px; }
 .skeleton-line, .skeleton-card {
   border-radius: var(--radius-group);

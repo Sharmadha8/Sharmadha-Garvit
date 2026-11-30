@@ -9,7 +9,7 @@ import { suggestVenue } from './venue.js'
 import { fmt } from './format.js'
 
 // Figures as { value, year } pairs with plain labels, so the model can cite them.
-export function buildPlanFacts({ country, name, type, outlook }) {
+export function buildPlanFacts({ country, name, type, outlook }){
   const pick = (label, figure, extra = {}) => (figure ? { label, value: figure.value, year: figure.year, ...extra } : null)
   const gap = country?.gap
   const venue = suggestVenue(country)
@@ -41,15 +41,21 @@ export function buildPlanFacts({ country, name, type, outlook }) {
 }
 
 // "91.5%", "2,148,321 children", "1.00" (ratios), "4.5 years".
-function showFigure(figure) {
-  if (figure.unit === '%') return fmt.pct(figure.value)
-  if (figure.unit === 'children') return `${fmt.whole(figure.value)} children`
-  if (figure.unit?.startsWith('ratio')) return fmt.ratio(figure.value)
+function showFigure(figure){
+  if(figure.unit === '%') {
+    return fmt.pct(figure.value)
+  }
+  if(figure.unit === 'children') {
+    return `${fmt.whole(figure.value)} children`
+  }
+  if(figure.unit?.startsWith('ratio')) {
+    return fmt.ratio(figure.value)
+  }
   return `${fmt.number(figure.value)} ${figure.unit}`
 }
 
 // Rule-based plan with the same shape the AI returns.
-export function rulePlan({ country, name, type, outlook }) {
+export function rulePlan({ country, name, type, outlook }){
   const retention = retentionPlan(country, name, type?.id, outlook)
   const venue = suggestVenue(country)
   const citations = buildPlanFacts({ country, name, type, outlook }).figures.map((f) => `${f.label}: ${showFigure(f)} (${f.year})`)
@@ -71,7 +77,7 @@ export function rulePlan({ country, name, type, outlook }) {
 const isText = (value) => typeof value === 'string' && value.trim().length > 0 && value.length < 800
 const isTextList = (value, max) => Array.isArray(value) && value.length > 0 && value.length <= max && value.every(isText)
 
-export function isValidPlan(plan) {
+export function isValidPlan(plan){
   return Boolean(plan) && typeof plan === 'object'
     && isText(plan.mainProblem)
     && isText(plan.whyItMatters2030)
@@ -83,18 +89,18 @@ export function isValidPlan(plan) {
 
 // Every number that may appear in the plan: each number in the facts, rounded to 0–2 decimals,
 // big counts also in thousands and millions, plus a few fixed ones (SDG 12, 2030, 100%, ratio 1).
-function allowedNumbers(facts) {
+function allowedNumbers(facts){
   const allowed = new Set(['12', '2030', '100', '1', '0'])
   const add = (value) => {
-    for (const digits of [0, 1, 2]) allowed.add(Number(value.toFixed(digits)).toString())
+    for(const digits of [0, 1, 2]) allowed.add(Number(value.toFixed(digits)).toString())
   }
   const walk = (node) => {
-    if (typeof node === 'number') {
+    if(typeof node === 'number'){
       add(node)
-      if (Math.abs(node) >= 1e5) { add(node / 1e6); add(node / 1e3) }
-    } else if (typeof node === 'string') {
-      for (const match of node.match(/\d[\d,]*(?:\.\d+)?/g) ?? []) add(Number(match.replace(/,/g, '')))
-    } else if (node && typeof node === 'object') {
+      if(Math.abs(node) >= 1e5){ add(node / 1e6); add(node / 1e3) }
+    } else if(typeof node === 'string'){
+      for(const match of node.match(/\d[\d,]*(?:\.\d+)?/g) ?? []) add(Number(match.replace(/,/g, '')))
+    } else if(node && typeof node === 'object'){
       Object.values(node).forEach(walk)
     }
   }
@@ -103,13 +109,15 @@ function allowedNumbers(facts) {
 }
 
 // Numbers written in the plan's text that aren't in the facts. An empty list means it's grounded.
-export function ungroundedNumbers(plan, facts) {
+export function ungroundedNumbers(plan, facts){
   const allowed = allowedNumbers(facts)
   const text = JSON.stringify(plan)
   const missing = []
-  for (const match of text.match(/\d[\d,]*(?:\.\d+)?/g) ?? []) {
+  for(const match of text.match(/\d[\d,]*(?:\.\d+)?/g) ?? []){
     const value = Number(match.replace(/,/g, ''))
-    if (!allowed.has(value.toString())) missing.push(match)
+    if(!allowed.has(value.toString())) {
+      missing.push(match)
+    }
   }
   return [...new Set(missing)]
 }

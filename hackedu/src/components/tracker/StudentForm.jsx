@@ -4,7 +4,7 @@ import { useRef, useState } from 'react'
 import { AGE_FOR_GRADE, GENDERS, READING_LEVELS, TEST_RESULTS } from '../../config/trackerRules'
 import { EMPTY_STUDENT, LABEL_MAX, validateStudent } from '../../tracker/students'
 
-function Choice({ name, label, options, value, onChange, error }) {
+function Choice({ name, label, options, value, onChange, error }){
   return (
     <fieldset className="choice-field" aria-describedby={error ? `${name}-error` : undefined}>
       <legend>{label}</legend>
@@ -21,7 +21,7 @@ function Choice({ name, label, options, value, onChange, error }) {
   )
 }
 
-export default function StudentForm({ initial, submitLabel, onSave, onCancel }) {
+export default function StudentForm({ initial, submitLabel, onSave, onCancel }){
   const [form, setForm] = useState(() => ({ ...EMPTY_STUDENT, ...initial, attendance: initial?.attendance ?? '' }))
   const [errors, setErrors] = useState({})
   const [saving, setSaving] = useState(false)
@@ -31,16 +31,18 @@ export default function StudentForm({ initial, submitLabel, onSave, onCancel }) 
     setErrors((current) => ({ ...current, [field]: undefined }))
   }
 
-  async function submit(event) {
+  async function submit(event){
     event.preventDefault()
     const { errors: found, value } = validateStudent(form)
     setErrors(found)
-    if (Object.keys(found).length) return
+    if(Object.keys(found).length) {
+      return
+    }
     setSaving(true)
     const ok = await onSave(value)
     setSaving(false)
     // Adding: clear the form for the next student and jump back to the first field.
-    if (ok && !initial) {
+    if(ok && !initial){
       setForm((current) => ({ ...EMPTY_STUDENT, ageForGrade: current.ageForGrade }))
       firstField.current?.focus()
     }

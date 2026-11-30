@@ -1,8 +1,4 @@
-// Exchange (#/exchange): "Reuse first: get materials from nearby schools instead of buying new."
-// Top: search radius around your place, and the reuse counters.
-// Two big buttons: "I need" / "I have spare" → post → nearby matches → Request / Offer.
-// Below: tabs "My listings" and "Requests" (accept, decline, mark as given).
-// #/exchange?need=learning-kits&qty=4 opens "I need" prefilled (from the Tracker or a report).
+// Nearby supplies, requests and handovers.
 import { useEffect, useMemo, useState } from 'react'
 import { HandHeart, PackagePlus, Recycle } from 'lucide-react'
 import { db } from '../firebase'
@@ -25,26 +21,32 @@ import ConfirmDialog from '../components/ConfirmDialog'
 const describe = (error) => (isExchangeError(error) ? error.message : friendlyError(error))
 
 // Prefill from the URL, e.g. ?need=learning-kits&qty=4 → { type: 'need', item, quantity }.
-function prefillFrom(params) {
+function prefillFrom(params){
   const item = itemFromSlug(params.get('need'))
-  if (!item) return null
+  if(!item) {
+    return null
+  }
   const qty = Number(params.get('qty'))
   return { type: 'need', item, quantity: Number.isInteger(qty) && qty > 0 ? String(qty) : '' }
 }
 
 // "N schools within X miles need [item]": open needs nearby, grouped by item (most schools first).
-function topNeed(needs, myUid) {
+function topNeed(needs, myUid){
   const schoolsByItem = new Map()
-  for (const need of needs) {
-    if (need.ownerUid === myUid) continue
-    if (!schoolsByItem.has(need.item)) schoolsByItem.set(need.item, new Set())
+  for(const need of needs){
+    if(need.ownerUid === myUid) {
+      continue
+    }
+    if(!schoolsByItem.has(need.item)) {
+      schoolsByItem.set(need.item, new Set())
+    }
     schoolsByItem.get(need.item).add(need.ownerUid)
   }
   const [item, owners] = [...schoolsByItem.entries()].sort((a, b) => b[1].size - a[1].size)[0] ?? []
   return item ? { item, schools: owners.size } : null
 }
 
-export default function ResourceExchange({ params }) {
+export default function ResourceExchange({ params }){
   const { user, profile, isDemo } = useAuth()
   const home = useMemo(() => ({ lat: profile.private.lat, lng: profile.private.lng, label: profile.locationLabel }), [profile])
   const [radius, setRadius] = useState(profile.radiusMiles ?? 25)
@@ -71,20 +73,24 @@ export default function ResourceExchange({ params }) {
   useEffect(() => {
     let cancelled = false
     findNearby(db, { center: home, radiusMiles: radius, type: 'need' })
-      .then((needs) => { if (!cancelled) setDonorPrompt(topNeed(needs, user.uid)) })
-      .catch(() => { if (!cancelled) setDonorPrompt(null) })
+      .then((needs) => { if(!cancelled) {
+        setDonorPrompt(topNeed(needs, user.uid))
+      } })
+      .catch(() => { if(!cancelled) {
+        setDonorPrompt(null)
+      } })
     return () => { cancelled = true }
   }, [home, radius, user.uid])
 
   // Search around me for listings that fit `listing` (spares for a need, needs for a spare).
-  async function runSearch(listing, miles) {
+  async function runSearch(listing, miles){
     setSearch({ listing, radius: miles, results: [], loading: true, error: null })
-    try {
+    try{
       const lookingFor = listing.type === 'need' ? 'spare' : 'need'
       const found = await findNearby(db, { center: home, radiusMiles: miles, type: lookingFor, item: listing.item })
       const fits = found.filter((other) => (lookingFor === 'spare' ? spareFitsNeed(other, listing, user.uid) : needFitsSpare(other, listing, user.uid)))
       setSearch({ listing, radius: miles, results: fits, loading: false, error: null })
-    } catch (error) {
+    } catch(error){
       setSearch({ listing, radius: miles, results: [], loading: false, error: friendlyError(error) })
     }
   }
@@ -92,50 +98,50 @@ export default function ResourceExchange({ params }) {
   // Keep the active search's listing up to date (its reserved count changes after a request).
   const activeListing = search ? myListings.find((l) => l.id === search.listing.id) ?? search.listing : null
 
-  async function post(values) {
+  async function post(values){
     setPosting(true)
     setNotice(null)
-    try {
+    try{
       const outcome = await settleWithin(createListing({ user, profile, home, type: form, form: values }))
-      if (outcome.timedOut) {
+      if(outcome.timedOut){
         setNotice({ text: OFFLINE_WRITE_MESSAGE, tone: 'warn' })
-      } else {
+      } else{
         setForm(null)
         setFormInitial(null)
         window.history.replaceState(null, '', '#/exchange') // don't prefill again on refresh
         await runSearch(outcome.value, radius)
       }
-    } catch (error) {
+    } catch(error){
       setNotice({ text: describe(error), tone: 'error' })
     }
     setPosting(false)
   }
 
   // Every action reports success or a friendly error; never fails silently.
-  async function act(task, success) {
+  async function act(task, success){
     setBusy(true)
-    try {
+    try{
       await task()
       setDialog(null)
       setNotice({ text: success, tone: 'ok' })
       return true
-    } catch (error) {
+    } catch(error){
       setNotice({ text: describe(error), tone: 'error' })
       setDialog(null)
       return false
-    } finally {
+    } finally{
       setBusy(false)
     }
   }
 
-  async function sendRequest({ quantity, message, fromContact }) {
+  async function sendRequest({ quantity, message, fromContact }){
     const { mine, theirs } = dialog
     let autoAccepted = false
     const ok = await act(async () => {
       const result = await createRequest({ myListingId: mine.id, theirListingId: theirs.id, quantity, message, fromContact, uid: user.uid })
       autoAccepted = result.autoAccepted
     }, 'Request sent.')
-    if (ok) {
+    if(ok){
       setNotice({ text: autoAccepted ? `${theirs.ownerOrg} is a demo donor, so it was accepted straight away. See Requests.` : `Sent to ${theirs.ownerOrg}. The items are held for you until they answer.`, tone: 'ok' })
       setTab('requests')
       runSearch(activeListing ?? mine, search?.radius ?? radius)
@@ -150,7 +156,8 @@ export default function ResourceExchange({ params }) {
     <main className="tracker-page exchange-page">
       <header className="tracker-header">
         <p className="panel-tag">Exchange</p>
-        <h1>Reuse first: get materials from nearby schools instead of buying new.</h1>
+        <h1>Find school supplies nearby</h1>
+        <p className="auth-lead">Need books or kits? Post a request. Have extras? List them here.</p>
       </header>
 
       <div className="exchange-bar report-glass">
@@ -164,16 +171,16 @@ export default function ResourceExchange({ params }) {
         </label>
         <p className="reuse-counter" aria-live="polite">
           <Recycle size={16} strokeWidth={1.5} aria-hidden="true" />
-          {stats ? <><strong>{stats.itemsReusedTotal}</strong> items reused · <strong>{stats.itemsReusedInsteadOfBought}</strong> instead of buying new</> : stats === null ? 'Counter unavailable right now' : 'Loading the reuse counter…'}
+          {stats ? <><strong>{stats.itemsReusedTotal}</strong> items reused · <strong>{stats.itemsReusedInsteadOfBought}</strong> instead of buying new</> : stats === null ? 'Counter unavailable right now' : 'Loading totals…'}
         </p>
       </div>
 
       <div className="exchange-choices">
         <button type="button" className={form === 'need' ? 'exchange-choice is-active' : 'exchange-choice'} onClick={() => openForm('need')} aria-expanded={form === 'need'}>
-          <PackagePlus size={24} strokeWidth={1.5} aria-hidden="true" /><span><strong>I need</strong><small>Find spare materials nearby</small></span>
+          <PackagePlus size={24} strokeWidth={1.5} aria-hidden="true" /><span><strong>I need</strong><small>See what other schools have</small></span>
         </button>
         <button type="button" className={form === 'spare' ? 'exchange-choice is-active' : 'exchange-choice'} onClick={() => openForm('spare')} aria-expanded={form === 'spare'}>
-          <HandHeart size={24} strokeWidth={1.5} aria-hidden="true" /><span><strong>I have spare</strong><small>Give to schools that need it</small></span>
+          <HandHeart size={24} strokeWidth={1.5} aria-hidden="true" /><span><strong>I have spare</strong><small>Share your extra supplies</small></span>
         </button>
       </div>
 

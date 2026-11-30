@@ -27,8 +27,10 @@ const plain = new Intl.NumberFormat('en', { maximumFractionDigits: 2 })
 
 // Shared formatter for the report: "No data" for missing values, otherwise the number + unit.
 // Ratios (no unit) keep 2 decimals; %, points and years show 1, matching the sentences.
-export function formatValue(value, unit = '') {
-  if (value == null) return 'No data'
+export function formatValue(value, unit = ''){
+  if(value == null) {
+    return 'No data'
+  }
   return (unit ? number : plain).format(value) + unit
 }
 const compact = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 })
@@ -55,10 +57,10 @@ export const DEFAULT_LAYER = 'type'
 export const getLayer = (id) => LAYERS.find((layer) => layer.id === id)
 
 // Build lookups once: country figures by code, model results, and each sequential layer's range.
-export function buildLayerContext(stats, analysis) {
+export function buildLayerContext(stats, analysis){
   const statsByCode = new Map(stats.map((country) => [country.code, country]))
   const ranges = {}
-  for (const [id, layer] of Object.entries(SEQUENTIAL_LAYERS)) {
+  for(const [id, layer] of Object.entries(SEQUENTIAL_LAYERS)){
     const values = stats.map((c) => c[layer.field]?.value).filter((v) => v != null && (!layer.log || v > 0))
     const scaled = values.map((v) => (layer.log ? Math.log10(v) : v))
     ranges[id] = { min: Math.min(...scaled), max: Math.max(...scaled), minValue: Math.min(...values), maxValue: Math.max(...values) }
@@ -75,38 +77,54 @@ export function buildLayerContext(stats, analysis) {
 const freshnessOf = (year) => FRESHNESS.find((band) => band.test(year))
 
 // Fill colour for one country on one layer. Earth imagery = transparent.
-export function getCountryColor(context, code, layerId) {
-  if (layerId === 'earth' || !context) return 'rgba(0,0,0,0)'
-  if (layerId === 'type') return TYPE_COLORS[context.typeByCode[code]] ?? NO_DATA
-  if (layerId === 'outlook') return OUTLOOK_INFO[context.outlookByCode[code]?.status]?.color ?? NO_DATA
+export function getCountryColor(context, code, layerId){
+  if(layerId === 'earth' || !context) {
+    return 'rgba(0,0,0,0)'
+  }
+  if(layerId === 'type') {
+    return TYPE_COLORS[context.typeByCode[code]] ?? NO_DATA
+  }
+  if(layerId === 'outlook') {
+    return OUTLOOK_INFO[context.outlookByCode[code]?.status]?.color ?? NO_DATA
+  }
   const country = context.statsByCode.get(code)
-  if (layerId === 'freshness') return country?.gap ? freshnessOf(country.gap.year).color : NO_DATA
+  if(layerId === 'freshness') {
+    return country?.gap ? freshnessOf(country.gap.year).color : NO_DATA
+  }
 
   const layer = SEQUENTIAL_LAYERS[layerId]
   const value = country?.[layer.field]?.value
-  if (value == null || (layer.log && value <= 0)) return NO_DATA
+  if(value == null || (layer.log && value <= 0)) {
+    return NO_DATA
+  }
   const { min, max } = context.ranges[layerId]
   const scaled = layer.log ? Math.log10(value) : value
   let position = (scaled - min) / (max - min || 1)
-  if (layer.worse === 'lower') position = 1 - position
+  if(layer.worse === 'lower') {
+    position = 1 - position
+  }
   return SEQUENTIAL[Math.round(Math.max(0, Math.min(1, position)) * (SEQUENTIAL.length - 1))]
 }
 
 // Tooltip line for one country on one layer: { text, year, isStale } or { text: 'No data' }.
-export function describeCountry(context, code, layerId) {
-  if (!context || layerId === 'earth') return null
+export function describeCountry(context, code, layerId){
+  if(!context || layerId === 'earth') {
+    return null
+  }
   const country = context.statsByCode.get(code)
-  if (layerId === 'type') {
+  if(layerId === 'type'){
     const type = context.types[context.typeByCode[code]]
     return type ? { text: `${type.emoji} ${type.label}`, year: country?.gap?.year, isStale: country?.gap?.isStale } : { text: 'Not enough data to classify' }
   }
-  if (layerId === 'outlook') {
+  if(layerId === 'outlook'){
     const outlook = context.outlookByCode[code]
-    if (!outlook) return { text: 'Not enough data to forecast' }
+    if(!outlook) {
+      return { text: 'Not enough data to forecast' }
+    }
     const info = OUTLOOK_INFO[outlook.status]
     return { text: `${info.emoji} ${info.label} · ~${Math.round(outlook.forecast2030)}% in secondary by 2030`, year: outlook.latestYear, isStale: outlook.outlookStale, yearLabel: 'data up to' }
   }
-  if (layerId === 'freshness') {
+  if(layerId === 'freshness'){
     return country?.gap ? { text: `Latest primary→secondary figure: ${freshnessOf(country.gap.year).label}`, year: country.gap.year, isStale: country.gap.isStale } : { text: 'No primary→secondary figure' }
   }
   const layer = SEQUENTIAL_LAYERS[layerId]
@@ -115,15 +133,17 @@ export function describeCountry(context, code, layerId) {
 }
 
 // Legend for the layer picker: categorical chips, or a light→dark bar with labelled ends.
-export function getLegend(context, layerId) {
-  if (!context || layerId === 'earth') return null
-  if (layerId === 'type') {
+export function getLegend(context, layerId){
+  if(!context || layerId === 'earth') {
+    return null
+  }
+  if(layerId === 'type'){
     return { kind: 'categories', items: Object.values(context.types).map((t) => ({ label: t.label, color: TYPE_COLORS[t.id] })) }
   }
-  if (layerId === 'outlook') {
+  if(layerId === 'outlook'){
     return { kind: 'categories', items: Object.values(OUTLOOK_INFO).map((o) => ({ label: o.label, color: o.color })) }
   }
-  if (layerId === 'freshness') {
+  if(layerId === 'freshness'){
     return { kind: 'categories', note: 'Year of the latest primary→secondary figure', items: FRESHNESS.map((f) => ({ label: f.label, color: f.color })) }
   }
   const layer = SEQUENTIAL_LAYERS[layerId]

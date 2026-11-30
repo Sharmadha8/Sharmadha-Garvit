@@ -6,16 +6,18 @@ import { getCountryStats } from '../../api/data'
 import { summarySentence } from '../../report/summary'
 
 // "Maputo, Mozambique" → the Mozambique row of country-stats.json (or null).
-function countryFor(stats, locationLabel) {
+function countryFor(stats, locationLabel){
   const name = locationLabel?.split(',').at(-1)?.trim().toLowerCase()
   return stats.find((country) => country.name.toLowerCase() === name) ?? null
 }
 
-export default function ParentSheet({ orgName, locationLabel }) {
+export default function ParentSheet({ orgName, locationLabel }){
   const [country, setCountry] = useState(null)
   useEffect(() => {
     let cancelled = false
-    getCountryStats().then((stats) => { if (!cancelled) setCountry(countryFor(stats, locationLabel)) }).catch(() => {})
+    getCountryStats().then((stats) => { if(!cancelled) {
+      setCountry(countryFor(stats, locationLabel))
+    } }).catch(() => {})
     return () => { cancelled = true }
   }, [locationLabel])
 

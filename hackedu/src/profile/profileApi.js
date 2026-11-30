@@ -1,14 +1,11 @@
-// Saving a profile. Two documents, written together:
-//   users/{uid}               public to signed-in users: organisation, role, place name, radius
-//   users/{uid}/private/info  owner only: your name, contact note, exact location, email
-// Other people never see your name, email or exact coordinates.
+// Public organisation details and private contact/location data are saved together.
 import { doc, serverTimestamp, writeBatch } from 'firebase/firestore'
 import { db } from '../firebase'
 import { DEMO_HOME } from './cities'
 import { geohashFor } from './location'
 import { seedDemoClass } from '../tracker/demoClass'
 
-export async function saveProfile(user, fields, existing = null) {
+export async function saveProfile(user, fields, existing = null){
   const { displayName, orgName, role, locationLabel, radiusMiles, contactNote = '', lat, lng } = fields
   const batch = writeBatch(db)
   // A full write (no merge) so old fields from earlier versions are dropped.
@@ -47,7 +44,7 @@ export const DEMO_PROFILE = {
 
 // Called once for a new anonymous (demo) user: their own demo class first, then the profile
 // (the profile appearing is what tells the app the demo is ready).
-export async function createDemoAccount(user) {
+export async function createDemoAccount(user){
   await seedDemoClass(user.uid)
   await saveProfile(user, DEMO_PROFILE)
 }

@@ -18,7 +18,7 @@ const ALT_REST = 0.006
 const ALT_HOVER = 0.012
 const transparent = () => 'rgba(0,0,0,0)'
 
-export default function GlobeView({ ref, features, layerContext, activeLayer, selectedCode, onCountrySelect, onReady }) {
+export default function GlobeView({ ref, features, layerContext, activeLayer, selectedCode, onCountrySelect, onReady }){
   const globeRef = useRef(null)
   const wrapRef = useRef(null)
   const [size, setSize] = useState({ width: 0, height: 0 })
@@ -41,19 +41,23 @@ export default function GlobeView({ ref, features, layerContext, activeLayer, se
   }, [])
   const hasSize = size.width > 0 && size.height > 0
   useEffect(() => {
-    if (hasSize && globeRef.current) onReady?.()
+    if(hasSize && globeRef.current) {
+      onReady?.()
+    }
   }, [hasSize, onReady])
 
   // The library handles drag, scroll and pinch. React only moves to a country or resets.
   useImperativeHandle(ref, () => ({
-    flyTo(point) {
-      if (!globeRef.current) return 0
+    flyTo(point){
+      if(!globeRef.current) {
+        return 0
+      }
       const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
       const duration = reducedMotion ? 0 : COUNTRY_CAMERA_MS
       globeRef.current.pointOfView({ ...point, altitude: 1.65 }, duration)
       return duration
     },
-    reset() {
+    reset(){
       const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
       globeRef.current?.pointOfView(HOME_VIEW, reducedMotion ? 0 : RESET_CAMERA_MS)
     },
@@ -66,7 +70,9 @@ export default function GlobeView({ ref, features, layerContext, activeLayer, se
     [layerContext, activeLayer],
   )
   const strokeColor = useCallback((feature) => {
-    if (feature.__code === selectedCode) return BORDER_SELECTED
+    if(feature.__code === selectedCode) {
+      return BORDER_SELECTED
+    }
     return feature === hovered ? BORDER_HOVER : BORDER
   }, [hovered, selectedCode])
   const altitude = useCallback((feature) => (
@@ -76,7 +82,9 @@ export default function GlobeView({ ref, features, layerContext, activeLayer, se
   // --- Hover: remember the feature and switch the cursor ---
   const handleHover = useCallback((f) => {
     setHovered(f ?? null)
-    if (wrapRef.current) wrapRef.current.style.cursor = f ? 'pointer' : 'grab'
+    if(wrapRef.current) {
+      wrapRef.current.style.cursor = f ? 'pointer' : 'grab'
+    }
   }, [])
 
   const handleClick = useCallback((feature) => {

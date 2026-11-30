@@ -5,7 +5,7 @@ const compact = new Intl.NumberFormat('en', { notation: 'compact', maximumFracti
 const tickStyle = { fill: '#aebdd2', fontSize: 10 }
 const tooltipStyle = { background: '#111b2c', border: '1px solid #54637b', borderRadius: 6, fontSize: 12 }
 
-function TrendChart({ title, description, records, field, unit = '', unitLabel }) {
+function TrendChart({ title, description, records, field, unit = '', unitLabel }){
   // Keep gaps in the line when a reporting row is missing its value.
   const points = (records ?? [])
     .filter((record) => Number.isFinite(record.year))
@@ -53,9 +53,13 @@ function TrendChart({ title, description, records, field, unit = '', unitLabel }
 
 // Country trends under the report cards (series/{CODE}.json). A single observation shows as a
 // dated value; missing shows "No data". The report loads the series and passes it in.
-export function CountryTrends({ series, error }) {
-  if (error) return <p className="trend-message">Could not load this country’s trends. The figures above still apply.</p>
-  if (!series) return <p className="trend-message" role="status">Loading country trends…</p>
+export function CountryTrends({ series, error }){
+  if(error) {
+    return <p className="trend-message">Could not load this country’s trends. The figures above still apply.</p>
+  }
+  if(!series) {
+    return <p className="trend-message" role="status">Loading country trends…</p>
+  }
 
   const outOfSchool = series.years.map((year) => ({ year: year.year, total: year.outOfSchool?.total ?? null }))
   return (

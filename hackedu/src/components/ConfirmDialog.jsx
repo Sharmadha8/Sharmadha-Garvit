@@ -2,7 +2,7 @@
 // Native <dialog>: Escape and the backdrop cancel; focus stays inside while open.
 import { useEffect, useRef } from 'react'
 
-export default function ConfirmDialog({ title, children, actions, onCancel }) {
+export default function ConfirmDialog({ title, children, actions, onCancel }){
   const dialog = useRef(null)
 
   useEffect(() => {

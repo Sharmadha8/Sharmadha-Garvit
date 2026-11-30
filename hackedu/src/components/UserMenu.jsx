@@ -6,21 +6,27 @@ import { LogIn } from 'lucide-react'
 import { auth, firebaseReady } from '../firebase'
 import { useAuth } from '../auth/authContext'
 
-function initialsOf(name) {
+function initialsOf(name){
   const words = (name ?? '').trim().split(/\s+/).filter(Boolean)
   return (words.length > 1 ? words[0][0] + words.at(-1)[0] : words[0]?.slice(0, 2) ?? '?').toUpperCase()
 }
 
-export default function UserMenu() {
+export default function UserMenu(){
   const { user, profile, isDemo, loading } = useAuth()
   const [open, setOpen] = useState(false)
   const wrap = useRef(null)
 
   // Close on outside click or Escape.
   useEffect(() => {
-    if (!open) return
-    const onClick = (event) => { if (!wrap.current?.contains(event.target)) setOpen(false) }
-    const onKey = (event) => { if (event.key === 'Escape') setOpen(false) }
+    if(!open) {
+      return
+    }
+    const onClick = (event) => { if(!wrap.current?.contains(event.target)) {
+      setOpen(false)
+    } }
+    const onKey = (event) => { if(event.key === 'Escape') {
+      setOpen(false)
+    } }
     document.addEventListener('mousedown', onClick)
     document.addEventListener('keydown', onKey)
     return () => {
@@ -29,8 +35,10 @@ export default function UserMenu() {
     }
   }, [open])
 
-  if (!firebaseReady || loading) return null
-  if (!user) {
+  if(!firebaseReady || loading) {
+    return null
+  }
+  if(!user){
     return (
       <a className="text-btn" href="#/login" aria-label="Sign in">
         <LogIn size={16} strokeWidth={1.5} aria-hidden="true" className="header-btn-icon" />

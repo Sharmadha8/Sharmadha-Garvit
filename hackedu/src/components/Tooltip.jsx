@@ -5,12 +5,12 @@ import { useEffect, useRef } from 'react'
 
 const OFFSET = 14 // px between the pointer and the tooltip
 
-export default function Tooltip({ title, measure, detail }) {
+export default function Tooltip({ title, measure, detail }){
   const ref = useRef(null)
 
   useEffect(() => {
     const move = (e) => {
-      if (ref.current) {
+      if(ref.current){
         ref.current.style.transform = `translate(${e.clientX + OFFSET}px, ${e.clientY + OFFSET}px)`
       }
     }

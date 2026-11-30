@@ -51,7 +51,7 @@ async function expectDenied(label, action) {
 const A = await makeUser('a', 'Test School A', -10.01, -30.01)
 const B = await makeUser('b', 'Test Donor B', -10.02, -30.08)
 const C = await makeUser('c', 'Outsider C', -10.01, -30.01)
-// ---------- Profiles ----------
+//  Profiles
 await expectAllowed('B reads A’s public profile', () => getDoc(doc(B.db, 'users', A.user.uid)))
 await expectDenied('B reads A’s private details (name, exact location)', () => getDoc(doc(B.db, 'users', A.user.uid, 'private', 'info')))
 await expectDenied('B edits A’s profile', () => setDoc(doc(B.db, 'users', A.user.uid), { orgName: 'Hacked', role: 'school', locationLabel: 'x', radiusMiles: 25 }))
@@ -62,7 +62,7 @@ const demoUser = (await signInAnonymously(D.auth)).user
 await expectDenied('Demo (anonymous) profile without the demo mark', () => saveTestProfile(D.db, demoUser.uid, 'Demo Primary School', -25.97, 32.57))
 await expectAllowed('Demo (anonymous) profile marked isDemo', () => saveTestProfile(D.db, demoUser.uid, 'Demo Primary School', -25.97, 32.57, { isDemo: true }))
 
-// ---------- Tracker: classes and students are owner-only ----------
+//  Tracker: classes and students are owner-only
 const student = (owner, extra = {}) => ({ ownerUid: owner, label: 'Amina', gender: 'girl', attendance: 72, previousAttendance: null, ageForGrade: 'on_age', test: 'pass', reading: 'words', reason: null, status: 'active', order: 1, ...extra })
 const classA = doc(collection(A.db, 'classes'))
 await expectAllowed('A creates a class with a student (one batch)', async () => {
@@ -95,7 +95,7 @@ const post = (U, type, extra, isDemo = false) => createListing({ db: U.db, user:
 const listing = async (U, id) => (await getDoc(doc(U.db, 'listings', id))).data()
 const stats = async (U) => (await getDoc(doc(U.db, 'stats', 'global'))).data() ?? { itemsReusedTotal: 0, itemsReusedInsteadOfBought: 0 }
 
-// ---------- Listings ----------
+//  Listings
 const need = await expectAllowed('A posts a need (12 learning kits)', () => post(A, 'need', { quantity: '12', acceptsNeedsRepair: false }))
 const spare = await expectAllowed('B posts a spare (8 learning kits)', () => post(B, 'spare', { quantity: '8', condition: 'good' }))
 const cNeed = await expectAllowed('C posts a need (5 learning kits)', () => post(C, 'need', { quantity: '5', acceptsNeedsRepair: false }))
@@ -105,7 +105,7 @@ await expectDenied('C posts a listing owned by A', () => setDoc(doc(collection(C
 await expectDenied('A posts a listing with quantity 0', () => post(A, 'need', { quantity: '0', acceptsNeedsRepair: false }))
 await expectDenied('A posts a listing with quantity 1.5', () => setDoc(doc(collection(A.db, 'listings')), { ownerUid: A.user.uid, ownerOrg: 'x', type: 'need', item: 'books', quantity: 1.5, quantityReserved: 0, acceptsNeedsRepair: false, lat: 0, lng: 0, geohash: 's000', locationLabel: 'x', status: 'open' }))
 
-// ---------- Requests: reserve, accept, give once ----------
+//  Requests: reserve, accept, give once
 const req = await expectAllowed('A requests 6 of B’s spare (reserves 6 on both)', () => createRequest({ db: A.db, myListingId: need.id, theirListingId: spare.id, quantity: 6, message: 'Hello', fromContact: 'Office', uid: A.user.uid }))
 console.log(`      reserved: need ${(await listing(A, need.id)).quantityReserved}, spare ${(await listing(A, spare.id)).quantityReserved}`)
 await expectDenied('C requests more than is left (app check)', () => createRequest({ db: C.db, myListingId: cNeed.id, theirListingId: spare.id, quantity: 5, message: '', fromContact: '', uid: C.user.uid }))
@@ -136,7 +136,7 @@ console.log(`      counter +${after.itemsReusedTotal - before.itemsReusedTotal} 
 await expectDenied('A marks the same request given again (app check)', () => markGiven(req.id, true, A.user.uid, A.db))
 await expectDenied('A flips the given request back to accepted (rules)', () => updateDoc(doc(A.db, 'requests', req.id), { status: 'accepted' }))
 
-// ---------- Decline and cancel release the reservation ----------
+//  Decline and cancel release the reservation
 const spare2 = await expectAllowed('B posts another spare (10)', () => post(B, 'spare', { quantity: '10', condition: 'good' }))
 const req2 = await expectAllowed('A requests 4 of it', () => createRequest({ db: A.db, myListingId: need.id, theirListingId: spare2.id, quantity: 4, message: '', fromContact: '', uid: A.user.uid }))
 await expectDenied('A declines a request A sent (app check)', () => releaseRequest(req2.id, 'declined', A.user.uid, A.db))
@@ -146,7 +146,7 @@ const req3 = await expectAllowed('A requests 3 of it again', () => createRequest
 await expectAllowed('A cancels it', () => releaseRequest(req3.id, 'cancelled', A.user.uid, A.db))
 console.log(`      spare2 reserved after cancel: ${(await listing(A, spare2.id)).quantityReserved}`)
 
-// ---------- Demo listings accept automatically ----------
+//  Demo listings accept automatically
 const demoSpare = await expectAllowed('B posts a demo spare (5)', () => post(B, 'spare', { quantity: '5', condition: 'good' }, true))
 const req4 = await expectAllowed('A requests 2 of the demo spare', () => createRequest({ db: A.db, myListingId: need.id, theirListingId: demoSpare.id, quantity: 2, message: '', fromContact: '', uid: A.user.uid }))
 console.log(`      demo request status: ${(await getDoc(doc(A.db, 'requests', req4.id))).data().status}`)

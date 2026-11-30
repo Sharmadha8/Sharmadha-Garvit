@@ -11,7 +11,7 @@ export const METERS_PER_MILE = 1609.34
 export const KM_PER_MILE = METERS_PER_MILE / 1000
 
 // Pure step 3: keep listings inside the radius, add `distanceMiles`, nearest first.
-export function withinRadius(listings, center, radiusMiles) {
+export function withinRadius(listings, center, radiusMiles){
   return listings
     .map((listing) => ({
       ...listing,
@@ -22,7 +22,7 @@ export function withinRadius(listings, center, radiusMiles) {
 }
 
 // Open listings of one type (and one item, if given) within `radiusMiles` of `center` ({ lat, lng }).
-export async function findNearby(db, { center, radiusMiles, type, item = null }) {
+export async function findNearby(db, { center, radiusMiles, type, item = null }){
   const bounds = geohashQueryBounds([center.lat, center.lng], radiusMiles * METERS_PER_MILE)
   const snapshots = await Promise.all(bounds.map(([start, end]) => getDocs(query(
     collection(db, 'listings'),
@@ -33,10 +33,10 @@ export async function findNearby(db, { center, radiusMiles, type, item = null })
 
   // The ranges can overlap, so de-duplicate by document id.
   const byId = new Map()
-  for (const snapshot of snapshots) {
-    for (const docSnap of snapshot.docs) {
+  for(const snapshot of snapshots){
+    for(const docSnap of snapshot.docs){
       const listing = docSnap.data()
-      if (listing.type === type && (!item || listing.item === item) && listing.status === 'open') {
+      if(listing.type === type && (!item || listing.item === item) && listing.status === 'open'){
         byId.set(docSnap.id, { id: docSnap.id, ...listing })
       }
     }

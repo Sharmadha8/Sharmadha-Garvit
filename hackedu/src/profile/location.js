@@ -1,16 +1,13 @@
-// Location helpers for the profile and listings.
-// No outside lookup service: "Use my location" asks the browser, and typed places are matched
-// against a short built-in list of cities (real coordinates). Nothing about the user's location
-// leaves the app except what they save to their own Firestore profile.
+// Browser location and the built-in city list. No external place lookup.
 import { distanceBetween, geohashForLocation } from 'geofire-common'
 import { CITIES } from './cities'
 
 export const geohashFor = (lat, lng) => geohashForLocation([lat, lng])
 
 // Ask the browser for the user's position. Rejects with a friendly message.
-export function getBrowserPosition() {
+export function getBrowserPosition(){
   return new Promise((resolve, reject) => {
-    if (!('geolocation' in navigator)) {
+    if(!('geolocation' in navigator)){
       reject(new Error('This browser can’t share its location. Type your town or city instead.'))
       return
     }
@@ -30,11 +27,13 @@ export function getBrowserPosition() {
 const NEAREST_CITY_KM = 50
 
 // Name of the closest listed city within 50 km (e.g. "Maputo, Mozambique"), or null.
-export function placeNameFor(lat, lng) {
+export function placeNameFor(lat, lng){
   let best = null
-  for (const city of CITIES) {
+  for(const city of CITIES){
     const km = distanceBetween([lat, lng], [city.lat, city.lng])
-    if (km <= NEAREST_CITY_KM && (!best || km < best.km)) best = { km, label: city.label }
+    if(km <= NEAREST_CITY_KM && (!best || km < best.km)) {
+      best = { km, label: city.label }
+    }
   }
   return best?.label ?? null
 }
@@ -42,9 +41,11 @@ export function placeNameFor(lat, lng) {
 // Up to 6 listed cities whose name or country starts with (or contains) the typed text.
 // Returns [{ label, detail, lat, lng }]. Kept async so callers don't change if a real
 // lookup service is added later.
-export async function searchPlaces(text) {
+export async function searchPlaces(text){
   const query = text.trim().toLowerCase()
-  if (!query) return []
+  if(!query) {
+    return []
+  }
   const starts = CITIES.filter((city) => city.label.toLowerCase().startsWith(query))
   const contains = CITIES.filter((city) => !starts.includes(city) && city.label.toLowerCase().includes(query))
   return [...starts, ...contains].slice(0, 6).map((city) => ({ ...city, detail: city.region }))

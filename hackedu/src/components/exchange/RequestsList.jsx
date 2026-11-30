@@ -1,14 +1,10 @@
-// Requests I received and sent, live. Actions depend on the step:
-//   received + waiting  → Accept (choose a contact note) / Decline
-//   sent + waiting      → Cancel
-//   accepted            → both orgs' contact notes, "Mark as given", Cancel
-//   given / declined / cancelled → a short status line
+// Incoming and outgoing requests, with actions for each status.
 import { CheckCircle2, Handshake, X } from 'lucide-react'
 import { itemLabel } from '../../exchange/config'
 
 const STATUS = { pending: 'Waiting for an answer', accepted: 'Accepted', given: 'Given', declined: 'Declined', cancelled: 'Cancelled' }
 
-function RequestCard({ request, incoming, onAccept, onDecline, onCancel, onGiven }) {
+function RequestCard({ request, incoming, onAccept, onDecline, onCancel, onGiven }){
   const other = incoming ? request.fromOrg : request.toOrg
   const theirContact = incoming ? request.fromContact : request.toContact
   const myContact = incoming ? request.toContact : request.fromContact
@@ -50,8 +46,8 @@ function RequestCard({ request, incoming, onAccept, onDecline, onCancel, onGiven
   )
 }
 
-export default function RequestsList({ incoming, outgoing, ...actions }) {
-  if (!incoming.length && !outgoing.length) {
+export default function RequestsList({ incoming, outgoing, ...actions }){
+  if(!incoming.length && !outgoing.length){
     return <p className="summary-empty">No requests yet. Find a match and press Request or Offer.</p>
   }
   return (

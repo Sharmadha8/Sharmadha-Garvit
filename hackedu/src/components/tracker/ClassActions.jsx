@@ -4,10 +4,10 @@ import { Bike, BookOpen, Package, Printer } from 'lucide-react'
 
 const ICONS = { kits: Package, books: BookOpen, parents: Printer, transport: Bike }
 
-export default function ClassActions({ actions, onPrint }) {
+export default function ClassActions({ actions, onPrint }){
   return (
     <section className="class-actions" aria-labelledby="actions-title">
-      <h2 id="actions-title">What you can do now</h2>
+      <h2 id="actions-title">Next steps</h2>
       {actions.length === 0 && <p className="summary-empty">Record a reason after each check-in, and suggestions will appear here.</p>}
       <ul className="action-list">
         {actions.map((action, index) => {

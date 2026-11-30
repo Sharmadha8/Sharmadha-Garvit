@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { X } from 'lucide-react'
 
-function ExploreDialog({ title, children, onClose, wide = false }) {
+function ExploreDialog({ title, children, onClose, wide = false }){
   const dialog = useRef(null)
 
   useEffect(() => {
@@ -25,16 +25,18 @@ function ExploreDialog({ title, children, onClose, wide = false }) {
   )
 }
 
-export function CountrySearch({ countries, onSelect, onClose }) {
+export function CountrySearch({ countries, onSelect, onClose }){
   const [query, setQuery] = useState('')
   const term = query.trim().toLowerCase()
   const matches = countries
     .filter((country) => country.name.toLowerCase().includes(term) || country.code.toLowerCase() === term)
     .slice(0, 12)
 
-  function submit(event) {
+  function submit(event){
     event.preventDefault()
-    if (matches.length) onSelect(matches[0].code)
+    if(matches.length) {
+      onSelect(matches[0].code)
+    }
   }
 
   return (
@@ -57,7 +59,7 @@ export function CountrySearch({ countries, onSelect, onClose }) {
 
 // "How we analyzed this": data sources, cleaning rules, the models and their test results,
 // and the gaps in the data. Every number comes from analysis.json and findings.json.
-export function HowWeAnalyzed({ analysis, findings, onClose }) {
+export function HowWeAnalyzed({ analysis, findings, onClose }){
   const types = analysis?.types
   const outlook = analysis?.outlook
   const world = analysis?.worldProjection

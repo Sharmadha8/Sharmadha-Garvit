@@ -2,8 +2,10 @@
 import { Pencil, Trash2 } from 'lucide-react'
 import { AGE_FOR_GRADE, GENDERS, labelOf, READING_LEVELS, TEST_RESULTS } from '../../config/trackerRules'
 
-export default function StudentTable({ students, onEdit, onDelete }) {
-  if (!students.length) return <p className="summary-empty">No students yet. Add them one by one, or paste a list.</p>
+export default function StudentTable({ students, onEdit, onDelete }){
+  if(!students.length) {
+    return <p className="summary-empty">No students yet. Add them one by one, or paste a list.</p>
+  }
   return (
     <div className="student-table-wrap" tabIndex={0} role="region" aria-label="All students (scrolls sideways)">
       <table className="student-table">

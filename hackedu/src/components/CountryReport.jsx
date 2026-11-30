@@ -17,7 +17,7 @@ import SustainabilityPanel from './SustainabilityPanel'
 // Ratios pass format={ratio} so 0.998 shows as "1.00", not "1".
 const ratio = (value) => (value == null ? 'No data' : value.toFixed(2))
 
-function Metric({ label, figure, unit, format, children }) {
+function Metric({ label, figure, unit, format, children }){
   return (
     <div className="report-metric">
       <div className="report-metric-label">
@@ -30,7 +30,7 @@ function Metric({ label, figure, unit, format, children }) {
   )
 }
 
-function EnrolmentBar({ label, rate }) {
+function EnrolmentBar({ label, rate }){
   return (
     <div className="report-enrolment">
       <span>{label}</span>
@@ -40,7 +40,7 @@ function EnrolmentBar({ label, rate }) {
   )
 }
 
-export default function CountryReport({ code, country, shape, type, outlook, forecastError, onClose, onNavigate }) {
+export default function CountryReport({ code, country, shape, type, outlook, forecastError, onClose, onNavigate }){
   const dialog = useRef(null)
   const heading = useRef(null)
   const name = country?.name ?? shape?.__name ?? code
@@ -59,8 +59,12 @@ export default function CountryReport({ code, country, shape, type, outlook, for
   useEffect(() => {
     let cancelled = false
     getCountrySeries(code)
-      .then((data) => { if (!cancelled) setSeries({ data, error: false }) })
-      .catch(() => { if (!cancelled) setSeries({ data: null, error: true }) })
+      .then((data) => { if(!cancelled) {
+        setSeries({ data, error: false })
+      } })
+      .catch(() => { if(!cancelled) {
+        setSeries({ data: null, error: true })
+      } })
     return () => { cancelled = true }
   }, [code])
 
@@ -70,7 +74,9 @@ export default function CountryReport({ code, country, shape, type, outlook, for
   return (
     <dialog className="country-report" ref={dialog} aria-labelledby="report-title"
       onCancel={(event) => { event.preventDefault(); onClose() }}
-      onClick={(event) => { if (event.target === event.currentTarget) onClose() }}>
+      onClick={(event) => { if(event.target === event.currentTarget) {
+        onClose()
+      } }}>
       <div className="report-content">
         <header className="report-header">
           <div>
@@ -166,14 +172,14 @@ export default function CountryReport({ code, country, shape, type, outlook, for
         {panel === 'retention' && (
           <section id="panel-retention" className="report-glass report-panel" aria-labelledby="panel-retention-title">
             <p className="panel-tag">Planning suggestion</p>
-            <h3 id="panel-retention-title">Why are students leaving, and what can help?</h3>
+            <h3 id="panel-retention-title">Why students might leave school</h3>
             <RetentionPanel country={country} name={name} type={type} outlook={outlook} onNavigate={onNavigate} />
           </section>
         )}
         {panel === 'sustainability' && (
           <section id="panel-sustainability" className="report-glass report-panel" aria-labelledby="panel-sustainability-title">
             <p className="panel-tag">Planning suggestion</p>
-            <h3 id="panel-sustainability-title">Where can we teach reuse, and what do we need?</h3>
+            <h3 id="panel-sustainability-title">Reuse activities and supplies</h3>
             <SustainabilityPanel country={country} onNavigate={onNavigate} />
           </section>
         )}

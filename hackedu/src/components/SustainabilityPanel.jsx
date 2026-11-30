@@ -5,7 +5,7 @@ import { PackageSearch } from 'lucide-react'
 import { suggestVenue } from '../report/venue'
 import { PLANNER_DEFAULTS, planKits } from '../report/planner'
 
-function PlannerField({ id, label, value, error, onChange }) {
+function PlannerField({ id, label, value, error, onChange }){
   return (
     <div className="planner-field">
       <label htmlFor={id}>{label}</label>
@@ -16,7 +16,7 @@ function PlannerField({ id, label, value, error, onChange }) {
   )
 }
 
-export default function SustainabilityPanel({ country, onNavigate }) {
+export default function SustainabilityPanel({ country, onNavigate }){
   const venue = suggestVenue(country)
   const [inputs, setInputs] = useState(PLANNER_DEFAULTS)
   const plan = planKits(inputs)

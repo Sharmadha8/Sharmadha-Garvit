@@ -1,5 +1,4 @@
-// Header: wordmark + tagline, the three views as tabs, search, data notes and the account menu.
-// On narrow screens the tabs and buttons fold into a "Menu" panel.
+// Main nav, including the mobile menu.
 import { useEffect, useState } from 'react'
 import { Globe, Info, Menu, Search, X } from 'lucide-react'
 import { ROUTES } from '../useHashRoute'
@@ -11,14 +10,18 @@ const TABS = [
   { route: 'exchange', label: 'Exchange', href: ROUTES.exchange },
 ]
 
-export default function Header({ route, onSearch, onAbout }) {
+export default function Header({ route, onSearch, onAbout }){
   const [menuOpen, setMenuOpen] = useState(false)
   const activeTab = route === 'country' ? 'globe' : route
 
   // Close the mobile menu after navigating or pressing Escape.
   useEffect(() => {
-    if (!menuOpen) return undefined
-    const onKey = (event) => { if (event.key === 'Escape') setMenuOpen(false) }
+    if(!menuOpen) {
+      return undefined
+    }
+    const onKey = (event) => { if(event.key === 'Escape') {
+      setMenuOpen(false)
+    } }
     const onHash = () => setMenuOpen(false)
     window.addEventListener('keydown', onKey)
     window.addEventListener('hashchange', onHash)
@@ -34,7 +37,7 @@ export default function Header({ route, onSearch, onAbout }) {
           <Globe size={20} strokeWidth={1.5} aria-hidden="true" />
           <span className="wordmark-text">
             EcoScope
-            <span className="wordmark-tagline">Find where children drop out, and keep them in school.</span>
+            <span className="wordmark-tagline">School data, class check-ins and spare supplies.</span>
           </span>
         </a>
       </div>

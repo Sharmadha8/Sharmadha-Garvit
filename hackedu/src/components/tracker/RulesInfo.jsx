@@ -3,7 +3,7 @@
 import { Info } from 'lucide-react'
 import { describeRules } from '../../config/trackerRules'
 
-export default function RulesInfo() {
+export default function RulesInfo(){
   return (
     <details className="rules-info">
       <summary>

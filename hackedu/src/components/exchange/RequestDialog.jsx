@@ -1,11 +1,10 @@
-// Send a request (or offer): an editable message, a quantity (at most what both sides can do)
-// and the contact note you choose to share. No chat: the other side accepts or declines.
+// Choose a quantity and a contact note before sending.
 import { useState } from 'react'
 import ConfirmDialog from '../ConfirmDialog'
 import { itemLabel } from '../../exchange/config'
 import { requestLimit } from '../../exchange/exchangeApi'
 
-export default function RequestDialog({ mine, theirs, myOrg, contactNote, busy, onSend, onCancel }) {
+export default function RequestDialog({ mine, theirs, myOrg, contactNote, busy, onSend, onCancel }){
   const { max } = requestLimit(mine, theirs)
   const item = itemLabel(mine.item).toLowerCase()
   const isRequest = mine.type === 'need'
@@ -16,9 +15,11 @@ export default function RequestDialog({ mine, theirs, myOrg, contactNote, busy, 
   const [contact, setContact] = useState(contactNote ?? '')
   const [error, setError] = useState('')
 
-  function send() {
+  function send(){
     const value = Number(quantity)
-    if (!Number.isInteger(value) || value < 1 || value > max) return setError(`Choose a number from 1 to ${max}.`)
+    if(!Number.isInteger(value) || value < 1 || value > max) {
+      return setError(`Choose a number from 1 to ${max}.`)
+    }
     onSend({ quantity: value, message, fromContact: contact })
   }
 

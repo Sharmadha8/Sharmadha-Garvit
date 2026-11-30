@@ -11,7 +11,7 @@ const shortReason = (label) => label.replace('Cost of supplies, uniform or fees'
   .replace('Early marriage or pregnancy', 'Marriage/pregnancy').replace('Distance to school', 'Distance').replace('Struggling with learning', 'Learning').replace('Other or unknown', 'Other')
 const READING_COLORS = ['#e5675f', '#f0a35e', '#d8c46a', '#8fc6a0', '#6fb0d8']
 
-export default function ClassSummary({ summary }) {
+export default function ClassSummary({ summary }){
   const { needsCheckIn, backOnTrack, everFlagged, notAsked, reasons, topReason, flaggedGirls, flaggedBoys, reading, lowReaders, total } = summary
   const reasonRows = reasons.map((reason) => ({ ...reason, short: shortReason(reason.label) }))
   const maxGender = Math.max(flaggedGirls, flaggedBoys, 1)

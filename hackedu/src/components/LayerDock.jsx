@@ -2,7 +2,7 @@
 import { ChevronDown } from 'lucide-react'
 import { getLegend, LAYERS, NO_DATA, SEQUENTIAL } from '../config/layers'
 
-export default function LayerDock({ activeLayer, layerContext, onChange, hint = 'Drag to orbit · Scroll to zoom · Select a country' }) {
+export default function LayerDock({ activeLayer, layerContext, onChange, hint = 'Drag to orbit · Scroll to zoom · Select a country' }){
   const legend = getLegend(layerContext, activeLayer)
 
   return (

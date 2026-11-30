@@ -4,7 +4,7 @@
 import { CheckCircle2, RotateCcw } from 'lucide-react'
 import { GENDERS, labelOf, REASONS } from '../../config/trackerRules'
 
-export default function CheckInList({ students, onReason, onStatus }) {
+export default function CheckInList({ students, onReason, onStatus }){
   const needs = students.filter((s) => s.needsCheckIn)
   const back = students.filter((s) => s.status === 'back_on_track')
 

@@ -10,17 +10,19 @@ const signed = (value) => `${value >= 0 ? '+' : '−'}${Math.abs(value).toFixed(
 // One row per year: actual value, trend value and band [low, high].
 // The trend line and band live in the country's series file (analysis.json only has the summary),
 // so the chart fills in once that file has loaded.
-function chartRows(series) {
+function chartRows(series){
   const rows = new Map()
   const row = (year) => rows.get(year) ?? rows.set(year, { year }).get(year)
-  for (const point of series?.years ?? []) if (point.secondary != null) row(point.year).actual = point.secondary
-  for (const point of series?.outlook?.trend ?? []) row(point.year).trend = point.value
-  for (const point of series?.outlook?.band ?? []) row(point.year).band = [point.low, point.high]
+  for(const point of series?.years ?? []) if(point.secondary != null) {
+    row(point.year).actual = point.secondary
+  }
+  for(const point of series?.outlook?.trend ?? []) row(point.year).trend = point.value
+  for(const point of series?.outlook?.band ?? []) row(point.year).band = [point.low, point.high]
   return [...rows.values()].sort((a, b) => a.year - b.year)
 }
 
-export default function OutlookCard({ outlook, series, forecastError }) {
-  if (!outlook) {
+export default function OutlookCard({ outlook, series, forecastError }){
+  if(!outlook){
     return (
       <section className="report-glass outlook-card" aria-labelledby="report-outlook-title">
         <h3 id="report-outlook-title">2030 outlook</h3>

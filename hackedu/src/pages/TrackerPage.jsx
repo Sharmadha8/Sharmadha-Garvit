@@ -1,7 +1,4 @@
-// Transition Tracker (#/tracker): "Which students might leave before secondary, and why?"
-// #/tracker            → my classes (and "New class")
-// #/tracker?class=ID   → one class: summary, one-click actions, check-ins, all students
-// Only the signed-in teacher can see their classes (firestore.rules). Nothing is sent to AI.
+// Classes, check-ins and requests for school supplies.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowLeft, ClipboardPaste, Lock, Plus, Trash2, UserPlus } from 'lucide-react'
 import { useAuth } from '../auth/authContext'
@@ -24,7 +21,7 @@ import Skeleton from '../components/Skeleton'
 
 const classLink = (id) => `#/tracker?class=${encodeURIComponent(id)}`
 
-function PrivacyNote() {
+function PrivacyNote(){
   return (
     <p className="privacy-note">
       <Lock size={14} strokeWidth={1.5} aria-hidden="true" />
@@ -33,20 +30,22 @@ function PrivacyNote() {
   )
 }
 
-// ---------- Class list ----------
-function ClassList({ uid, classes }) {
+//  Class list
+function ClassList({ uid, classes }){
   const [form, setForm] = useState({ name: '', grade: '' })
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
 
-  async function submit(event) {
+  async function submit(event){
     event.preventDefault()
-    if (!form.name.trim()) return setError('Give the class a name, e.g. “Grade 6B”.')
+    if(!form.name.trim()) {
+      return setError('Give the class a name, e.g. “Grade 6B”.')
+    }
     setSaving(true)
-    try {
+    try{
       const id = await createClass(uid, form)
       navigate(classLink(id))
-    } catch (caught) {
+    } catch(caught){
       setError(friendlyError(caught))
       setSaving(false)
     }
@@ -90,8 +89,8 @@ function ClassList({ uid, classes }) {
   )
 }
 
-// ---------- One class ----------
-function ClassView({ uid, schoolClass, profile }) {
+//  One class
+function ClassView({ uid, schoolClass, profile }){
   const [students, setStudents] = useState(null)
   const [error, setError] = useState(null)
   const [mode, setMode] = useState(null) // 'add' | 'paste' | null
@@ -106,36 +105,46 @@ function ClassView({ uid, schoolClass, profile }) {
   const actions = useMemo(() => classActions(flagged), [flagged])
 
   // Every write reports a friendly error instead of failing silently. Returns true on success.
-  async function attempt(task, success) {
-    try {
+  async function attempt(task, success){
+    try{
       await task()
-      if (success) setNotice(success)
+      if(success) {
+        setNotice(success)
+      }
       return true
-    } catch (caught) {
+    } catch(caught){
       setNotice(friendlyError(caught))
       return false
     }
   }
 
   const add = (list) => attempt(() => addStudents(uid, schoolClass.id, list), `Added ${list.length} student${list.length === 1 ? '' : 's'}.`)
-  async function saveEdit(value) {
+  async function saveEdit(value){
     const ok = await attempt(() => updateStudent(schoolClass.id, editing, value), `Saved ${value.label}.`)
-    if (ok) setEditing(null)
+    if(ok) {
+      setEditing(null)
+    }
     return ok
   }
-  async function confirmDelete() {
-    if (confirm.kind === 'student') {
+  async function confirmDelete(){
+    if(confirm.kind === 'student'){
       await attempt(() => deleteStudent(schoolClass.id, confirm.student.id), `Deleted ${confirm.student.label}.`)
       setConfirm(null)
-    } else {
+    } else{
       setConfirm(null)
       const ok = await attempt(() => deleteClass(schoolClass.id, (students ?? []).map((s) => s.id)))
-      if (ok) navigate('#/tracker')
+      if(ok) {
+        navigate('#/tracker')
+      }
     }
   }
 
-  if (error) return <p className="page-status" role="alert">{friendlyError(error)}</p>
-  if (!students) return <Skeleton label="Loading your class…" />
+  if(error) {
+    return <p className="page-status" role="alert">{friendlyError(error)}</p>
+  }
+  if(!students) {
+    return <Skeleton label="Loading your class…" />
+  }
 
   return (
     <>
@@ -202,7 +211,7 @@ function ClassView({ uid, schoolClass, profile }) {
   )
 }
 
-export default function TrackerPage({ params }) {
+export default function TrackerPage({ params }){
   const { user, profile } = useAuth()
   const [classes, setClasses] = useState(null)
   const [error, setError] = useState(null)
@@ -214,9 +223,13 @@ export default function TrackerPage({ params }) {
   // Only once, so "All classes" still shows the list.
   const autoOpened = useRef(false)
   useEffect(() => {
-    if (!classes || autoOpened.current) return
+    if(!classes || autoOpened.current) {
+      return
+    }
     autoOpened.current = true
-    if (classes.length === 1 && !classId) window.location.replace(classLink(classes[0].id))
+    if(classes.length === 1 && !classId) {
+      window.location.replace(classLink(classes[0].id))
+    }
   }, [classes, classId])
 
   const schoolClass = classes?.find((c) => c.id === classId)
@@ -225,8 +238,8 @@ export default function TrackerPage({ params }) {
     <main className="tracker-page">
       <header className="tracker-header">
         <p className="panel-tag">Transition Tracker</p>
-        <h1>Which students might leave before secondary, and why?</h1>
-        <p className="auth-lead">Record a few facts per student. Early-warning rules flag who needs a check-in, and the reasons turn into requests for materials.</p>
+        <h1>Who needs a check-in?</h1>
+        <p className="auth-lead">Add your class and record check-ins. See who may need support, then request supplies if they need them.</p>
       </header>
       {error && <p className="page-status" role="alert">{friendlyError(error)}</p>}
       {!error && !classes && <Skeleton label="Loading your classes…" />}
