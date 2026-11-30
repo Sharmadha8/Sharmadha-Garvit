@@ -56,7 +56,7 @@ export default function ResourceExchange({ params }) {
   const [tab, setTab] = useState('listings')
   const [myListings, setMyListings] = useState([])
   const [requests, setRequests] = useState({ incoming: [], outgoing: [] })
-  const [stats, setStats] = useState(null)
+  const [stats, setStats] = useState(undefined) // undefined = loading, null = unavailable
   const [donorPrompt, setDonorPrompt] = useState(null)
   const [dialog, setDialog] = useState(null)
   const [busy, setBusy] = useState(false)
@@ -164,7 +164,7 @@ export default function ResourceExchange({ params }) {
         </label>
         <p className="reuse-counter" aria-live="polite">
           <Recycle size={16} strokeWidth={1.5} aria-hidden="true" />
-          {stats ? <><strong>{stats.itemsReusedTotal}</strong> items reused · <strong>{stats.itemsReusedInsteadOfBought}</strong> instead of buying new</> : 'Counter unavailable'}
+          {stats ? <><strong>{stats.itemsReusedTotal}</strong> items reused · <strong>{stats.itemsReusedInsteadOfBought}</strong> instead of buying new</> : stats === null ? 'Counter unavailable right now' : 'Loading the reuse counter…'}
         </p>
       </div>
 

@@ -1,14 +1,13 @@
 // App: loads the data once, holds shared state (layer, dialogs) and picks the page for the route.
 // A country report lives at #/country/CODE over the Explore page: the camera flies to the
 // country first, then the report (and its blurred backdrop) appears. Direct links and Back work.
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import './App.css'
 import { getCountryShapes } from './api/geo'
 import { getAnalysis, getCountryStats, getFindings } from './api/data'
 import { buildLayerContext, DEFAULT_LAYER } from './config/layers'
 import Header from './components/Header'
 import Intro from './components/Intro'
-import GlobeView from './components/GlobeView'
 import GlobeControls from './components/GlobeControls'
 import LayerDock from './components/LayerDock'
 import LiteMap from './components/LiteMap'
@@ -16,8 +15,7 @@ import BiggestDrops from './components/BiggestDrops'
 import KeyFindings from './components/KeyFindings'
 import CountryReport from './components/CountryReport'
 import { CountrySearch, HowWeAnalyzed } from './components/ExploreDialog'
-import ResourceExchange from './pages/ResourceExchange'
-import TrackerPage from './pages/TrackerPage'
+import Skeleton from './components/Skeleton'
 import LoginPage from './pages/LoginPage'
 import ProfilePage from './pages/ProfilePage'
 import AccountGate from './auth/AccountGate'
@@ -25,6 +23,14 @@ import { useAuth } from './auth/authContext'
 import { useAuthRedirects } from './auth/useAuthRedirects'
 import { firebaseReady } from './firebase'
 import { countryLink, navigate, useHashRoute } from './useHashRoute'
+
+// The 3D globe (three.js) loads only on screens that show it: phones and browsers without
+// WebGL get the flat map and never download it. Tracker and Exchange load only when opened.
+const loadGlobe = () => import('./components/GlobeView')
+const GlobeView = lazy(loadGlobe)
+const TrackerPage = lazy(() => import('./pages/TrackerPage'))
+const ResourceExchange = lazy(() => import('./pages/ResourceExchange'))
+const pageSkeleton = <main className="tracker-page"><Skeleton label="Loading the page…" /></main>
 
 // The 3D globe needs WebGL. Without it (or on small screens) Explore shows a flat map instead.
 function browserHasWebGL() {
@@ -37,6 +43,8 @@ function browserHasWebGL() {
 }
 const hasWebGL = browserHasWebGL()
 const NARROW = '(max-width: 699px)'
+// Where the globe will be shown, start downloading it now, alongside the data.
+if (hasWebGL && !window.matchMedia(NARROW).matches) loadGlobe()
 
 // True while the screen is narrower than 700px (updates when the window is resized).
 function useNarrowScreen() {
@@ -139,8 +147,8 @@ export default function App() {
     <div className="app">
       <Header route={route} onSearch={() => setDialog('search')} onAbout={() => setDialog('about')} />
 
-      {route === 'tracker' && <AccountGate><TrackerPage params={routeParams} /></AccountGate>}
-      {route === 'exchange' && <AccountGate><ResourceExchange params={routeParams} /></AccountGate>}
+      {route === 'tracker' && <AccountGate><Suspense fallback={pageSkeleton}><TrackerPage params={routeParams} /></Suspense></AccountGate>}
+      {route === 'exchange' && <AccountGate><Suspense fallback={pageSkeleton}><ResourceExchange params={routeParams} /></Suspense></AccountGate>}
       {route === 'login' && (
         firebaseReady && !authLoading && !user ? <LoginPage /> : <AccountGate needsProfile={false}><p className="page-status">Signing you in…</p></AccountGate>
       )}
@@ -153,8 +161,10 @@ export default function App() {
             {error && <p className="status">Could not load education data. Check your connection and refresh.</p>}
             {!error && !data && <p className="status" role="status">Loading the globe…</p>}
             {data && !lite && (
-              <GlobeView ref={globeRef} features={data.features} layerContext={layerContext} activeLayer={activeLayer}
-                selectedCode={countryCode} onCountrySelect={selectCountry} onReady={onGlobeReady} />
+              <Suspense fallback={null}>
+                <GlobeView ref={globeRef} features={data.features} layerContext={layerContext} activeLayer={activeLayer}
+                  selectedCode={countryCode} onCountrySelect={selectCountry} onReady={onGlobeReady} />
+              </Suspense>
             )}
             <Intro stalled={data?.findings.stalledProgress} onMethods={() => setDialog('about')} />
             {data && lite && (

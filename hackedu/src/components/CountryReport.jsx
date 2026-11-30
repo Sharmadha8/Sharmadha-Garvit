@@ -84,6 +84,7 @@ export default function CountryReport({ code, country, shape, type, outlook, for
                 ? <span className={`badge-pill is-${outlook.status}`}>{OUTLOOK_INFO[outlook.status].emoji} {OUTLOOK_INFO[outlook.status].label}</span>
                 : <span className="badge-pill">2030 outlook: not enough data</span>}
             </div>
+            {type && outlook && <p className="report-badge-note">Type compares the latest figures with other countries; the outlook follows the trend to 2030.</p>}
             <p className="report-summary">{summarySentence(country, name)}</p>
           </div>
           <button type="button" className="report-back" onClick={onClose}>

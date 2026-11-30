@@ -36,7 +36,7 @@ if (!live) {
 }
 
 // Real city coordinates. Distances from the demo school in Maputo: Matola ≈ 7 mi,
-// Marracuene ≈ 19 mi, Xai-Xai ≈ 108 mi (only found with a wider search).
+// Marracuene ≈ 17 mi, Xai-Xai ≈ 92 mi (only found with a wider search).
 const PLACES = {
   maputo: { lat: -25.9692, lng: 32.5732, label: 'Maputo, Mozambique' },
   matola: { lat: -25.9622, lng: 32.4589, label: 'Matola, Mozambique' },

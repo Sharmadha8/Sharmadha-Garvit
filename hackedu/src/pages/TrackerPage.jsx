@@ -20,6 +20,7 @@ import StudentTable from '../components/tracker/StudentTable'
 import StudentForm from '../components/tracker/StudentForm'
 import PasteList from '../components/tracker/PasteList'
 import ParentSheet from '../components/tracker/ParentSheet'
+import Skeleton from '../components/Skeleton'
 
 const classLink = (id) => `#/tracker?class=${encodeURIComponent(id)}`
 
@@ -134,7 +135,7 @@ function ClassView({ uid, schoolClass, profile }) {
   }
 
   if (error) return <p className="page-status" role="alert">{friendlyError(error)}</p>
-  if (!students) return <p className="page-status" role="status">Loading your class…</p>
+  if (!students) return <Skeleton label="Loading your class…" />
 
   return (
     <>
@@ -228,7 +229,7 @@ export default function TrackerPage({ params }) {
         <p className="auth-lead">Record a few facts per student. Early-warning rules flag who needs a check-in, and the reasons turn into requests for materials.</p>
       </header>
       {error && <p className="page-status" role="alert">{friendlyError(error)}</p>}
-      {!error && !classes && <p className="page-status" role="status">Loading your classes…</p>}
+      {!error && !classes && <Skeleton label="Loading your classes…" />}
       {classes && classId && !schoolClass && (
         <p className="page-status">That class isn’t in your account. <a href="#/tracker">See your classes</a>.</p>
       )}
