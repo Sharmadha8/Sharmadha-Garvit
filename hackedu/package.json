@@ -8,10 +8,18 @@
     "build": "vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "data": "python3 src/scripts/build_education.py"
+    "data": "python3 src/scripts/build_education.py",
+    "server": "node --env-file-if-exists=.env server/index.js",
+    "emulators": "firebase emulators:start --only auth,firestore",
+    "seed": "node --env-file-if-exists=.env scripts/seedFirestore.js",
+    "test:rules": "node --env-file-if-exists=.env scripts/checkRules.js"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.14.0",
     "d3-scale": "^4.0.3",
+    "express": "^5.3.0",
+    "firebase": "^13.4.0",
+    "geofire-common": "^6.0.0",
     "lucide-react": "^1.83.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

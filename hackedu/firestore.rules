@@ -1,0 +1,256 @@
+rules_version = '2';
+
+// EcoScope Firestore rules.
+// Anything not matched below is denied.
+// Deploy with: firebase deploy --only firestore
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- Helpers ----------
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    function shortString(value, min, max) {
+      return value is string && value.size() >= min && value.size() <= max;
+    }
+
+    function positiveInt(value) {
+      return value is int && value > 0;
+    }
+
+    function docPath(collectionName, id) {
+      return /databases/$(database)/documents/$(collectionName)/$(id);
+    }
+
+    // ---------- users/{uid}: public profile ----------
+    // Other signed-in users see only names, role, a readable place name and an optional note.
+    function validPublicProfile(data) {
+      return data.keys().hasOnly(['displayName', 'orgName', 'role', 'locationLabel',
+                                  'radiusMiles', 'contactNote', 'createdAt', 'updatedAt'])
+        && data.keys().hasAll(['displayName', 'orgName', 'role', 'locationLabel', 'radiusMiles'])
+        && shortString(data.displayName, 1, 80)
+        && shortString(data.orgName, 1, 120)
+        && data.role in ['school', 'donor', 'both']
+        && shortString(data.locationLabel, 1, 120)
+        && data.radiusMiles in [5, 10, 25, 50, 100]
+        && (!('contactNote' in data) || shortString(data.contactNote, 0, 300));
+    }
+
+    // Private details: exact location and email. Owner only.
+    function validPrivateInfo(data) {
+      return data.keys().hasOnly(['lat', 'lng', 'geohash', 'email', 'updatedAt'])
+        && data.lat is number && data.lat >= -90 && data.lat <= 90
+        && data.lng is number && data.lng >= -180 && data.lng <= 180
+        && shortString(data.geohash, 1, 12)
+        && (!('email' in data) || data.email is string);
+    }
+
+    match /users/{uid} {
+      allow read: if signedIn();
+      allow create, update: if isOwner(uid) && validPublicProfile(request.resource.data);
+      allow delete: if false;
+
+      match /private/{docId} {
+        allow read: if isOwner(uid);
+        allow write: if isOwner(uid) && docId == 'info' && validPrivateInfo(request.resource.data);
+      }
+    }
+
+    // ---------- listings/{id} ----------
+    function validListing(d) {
+      return d.keys().hasOnly(['ownerUid', 'ownerOrg', 'type', 'item', 'quantity', 'quantityReserved',
+                               'condition', 'acceptsNeedsRepair', 'details', 'lat', 'lng', 'geohash',
+                               'locationLabel', 'status', 'createdAt', 'updatedAt', 'lastMatchId', 'demo'])
+        && d.keys().hasAll(['ownerUid', 'ownerOrg', 'type', 'item', 'quantity', 'quantityReserved',
+                            'lat', 'lng', 'geohash', 'locationLabel', 'status'])
+        && d.type in ['need', 'spare']
+        && d.item in ['books', 'desks', 'learning_kits', 'uniforms', 'bags_stationery']
+        && d.quantity is int && d.quantity >= 0 && d.quantity <= 100000
+        && d.quantityReserved is int && d.quantityReserved >= 0 && d.quantityReserved <= d.quantity
+        && d.status in ['open', 'fulfilled', 'closed']
+        && (d.type == 'spare'
+              ? (d.condition in ['new', 'good', 'needs_repair'] && !('acceptsNeedsRepair' in d))
+              : (d.acceptsNeedsRepair is bool && !('condition' in d)))
+        && (!('details' in d) || shortString(d.details, 0, 500))
+        && shortString(d.ownerOrg, 1, 120)
+        && shortString(d.locationLabel, 1, 120)
+        && d.lat is number && d.lat >= -90 && d.lat <= 90
+        && d.lng is number && d.lng >= -180 && d.lng <= 180
+        && shortString(d.geohash, 1, 12)
+        && (!('demo' in d) || d.demo is bool);
+    }
+
+    // A non-owner may change a listing only as part of a match that involves them,
+    // named in lastMatchId (written in the same transaction).
+    function linkedToMyMatch(listingId) {
+      let matchId = request.resource.data.lastMatchId;
+      let path = docPath('matches', matchId);
+      return matchId is string
+        && existsAfter(path)
+        && (getAfter(path).data.needId == listingId || getAfter(path).data.spareId == listingId)
+        && request.auth.uid in [getAfter(path).data.needOwnerUid, getAfter(path).data.spareOwnerUid];
+    }
+
+    match /listings/{listingId} {
+      allow read: if signedIn();
+
+      allow create: if signedIn()
+        && request.resource.data.ownerUid == request.auth.uid
+        && validListing(request.resource.data)
+        && positiveInt(request.resource.data.quantity)
+        && request.resource.data.quantityReserved == 0
+        && request.resource.data.status == 'open';
+
+      // Owner: any valid change, but owner, type and item stay the same.
+      // Others: only the reservation fields, only lower quantities, only through a match.
+      allow update: if signedIn()
+        && validListing(request.resource.data)
+        && request.resource.data.ownerUid == resource.data.ownerUid
+        && request.resource.data.type == resource.data.type
+        && request.resource.data.item == resource.data.item
+        && (
+          isOwner(resource.data.ownerUid)
+          || (
+            request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['quantity', 'quantityReserved', 'status', 'updatedAt', 'lastMatchId'])
+            && request.resource.data.quantity <= resource.data.quantity
+            && request.resource.data.status in ['open', 'fulfilled']
+            && linkedToMyMatch(listingId)
+          )
+        );
+
+      // Deleting is only allowed when nothing is reserved.
+      allow delete: if isOwner(resource.data.ownerUid) && resource.data.quantityReserved == 0;
+    }
+
+    // ---------- matches/{id} ----------
+    function isParticipant(m) {
+      return signedIn() && request.auth.uid in [m.needOwnerUid, m.spareOwnerUid];
+    }
+
+    // A new match must reserve exactly its quantity on both listings in the same transaction.
+    // validListing (quantityReserved <= quantity) then makes over-allocation impossible.
+    function validNewMatch(matchId) {
+      let m = request.resource.data;
+      let needPath = docPath('listings', m.needId);
+      let sparePath = docPath('listings', m.spareId);
+      let needAfter = getAfter(needPath).data;
+      let spareAfter = getAfter(sparePath).data;
+      let needBefore = get(needPath).data;
+      let spareBefore = get(sparePath).data;
+      return m.keys().hasOnly(['needId', 'spareId', 'needOwnerUid', 'spareOwnerUid', 'needOrg', 'spareOrg',
+                               'item', 'quantity', 'status', 'replacedPurchase', 'createdAt', 'completedAt'])
+        && m.status == 'pending'
+        && m.replacedPurchase == null
+        && positiveInt(m.quantity)
+        && m.needOwnerUid != m.spareOwnerUid
+        && needAfter.type == 'need' && spareAfter.type == 'spare'
+        && needAfter.status == 'open' && spareAfter.status == 'open'
+        && needAfter.ownerUid == m.needOwnerUid && spareAfter.ownerUid == m.spareOwnerUid
+        && needAfter.item == m.item && spareAfter.item == m.item
+        && (spareAfter.condition != 'needs_repair' || needAfter.acceptsNeedsRepair == true)
+        && needAfter.quantityReserved == needBefore.quantityReserved + m.quantity
+        && spareAfter.quantityReserved == spareBefore.quantityReserved + m.quantity
+        && needAfter.lastMatchId == matchId && spareAfter.lastMatchId == matchId;
+    }
+
+    // Pending → cancelled releases the reservation; pending → transferred uses it up.
+    function validMatchUpdate(matchId) {
+      let m = resource.data;
+      let next = request.resource.data;
+      let needPath = docPath('listings', m.needId);
+      let sparePath = docPath('listings', m.spareId);
+      let q = m.quantity;
+      return m.status == 'pending'
+        && next.diff(m).affectedKeys().hasOnly(['status', 'replacedPurchase', 'completedAt'])
+        && (
+          (next.status == 'cancelled'
+            && next.replacedPurchase == null
+            && getAfter(needPath).data.quantityReserved == get(needPath).data.quantityReserved - q
+            && getAfter(sparePath).data.quantityReserved == get(sparePath).data.quantityReserved - q)
+          || (next.status == 'transferred'
+            && next.replacedPurchase is bool
+            && getAfter(needPath).data.quantity == get(needPath).data.quantity - q
+            && getAfter(needPath).data.quantityReserved == get(needPath).data.quantityReserved - q
+            && getAfter(sparePath).data.quantity == get(sparePath).data.quantity - q
+            && getAfter(sparePath).data.quantityReserved == get(sparePath).data.quantityReserved - q
+            && getAfter(docPath('stats', 'global')).data.lastMatchId == matchId)
+        );
+    }
+
+    match /matches/{matchId} {
+      // Written as two equality checks so list queries filtered on one owner field are allowed.
+      allow read: if signedIn()
+        && (request.auth.uid == resource.data.needOwnerUid || request.auth.uid == resource.data.spareOwnerUid);
+      allow create: if isParticipant(request.resource.data) && validNewMatch(matchId);
+      allow update: if isParticipant(resource.data) && validMatchUpdate(matchId);
+      allow delete: if false;
+    }
+
+    // ---------- stats/global: reuse counter ----------
+    // Can only grow by exactly what one just-completed transfer adds.
+    function validStatsUpdate() {
+      let next = request.resource.data;
+      let matchPath = docPath('matches', next.lastMatchId);
+      let before = get(matchPath).data;
+      let after = getAfter(matchPath).data;
+      let oldTotal = resource == null ? 0 : resource.data.itemsReusedTotal;
+      let oldBought = resource == null ? 0 : resource.data.itemsReusedInsteadOfBought;
+      return next.keys().hasOnly(['itemsReusedInsteadOfBought', 'itemsReusedTotal', 'lastMatchId', 'updatedAt'])
+        && next.lastMatchId is string
+        && before.status == 'pending'
+        && after.status == 'transferred'
+        && request.auth.uid in [after.needOwnerUid, after.spareOwnerUid]
+        && next.itemsReusedTotal == oldTotal + after.quantity
+        && next.itemsReusedInsteadOfBought == oldBought + (after.replacedPurchase == true ? after.quantity : 0);
+    }
+
+    match /stats/{docId} {
+      allow read: if signedIn();
+      allow create, update: if signedIn() && docId == 'global' && validStatsUpdate();
+      allow delete: if false;
+    }
+
+    // ---------- conversations/{id} and messages ----------
+    function validNewConversation(c) {
+      return c.keys().hasOnly(['participantUids', 'participantOrgs', 'listingId', 'needId', 'spareId', 'item',
+                               'lastMessage', 'lastMessageAt', 'lastSenderUid', 'unreadBy', 'createdAt'])
+        && c.participantUids is list && c.participantUids.size() == 2
+        && c.participantUids[0] != c.participantUids[1]
+        && request.auth.uid in c.participantUids
+        && c.lastSenderUid == request.auth.uid
+        && c.listingId is string
+        && c.unreadBy is map
+        && shortString(c.lastMessage, 1, 200);
+    }
+
+    match /conversations/{conversationId} {
+      // A conversation that doesn't exist yet may be checked, so "Contact" can reuse or create it.
+      allow read: if signedIn() && (resource == null || request.auth.uid in resource.data.participantUids);
+      allow create: if signedIn() && validNewConversation(request.resource.data);
+      allow update: if signedIn()
+        && request.auth.uid in resource.data.participantUids
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['lastMessage', 'lastMessageAt', 'lastSenderUid', 'unreadBy'])
+        && (!('lastSenderUid' in request.resource.data.diff(resource.data).affectedKeys())
+            || request.resource.data.lastSenderUid == request.auth.uid);
+      allow delete: if false;
+
+      match /messages/{messageId} {
+        allow read: if signedIn()
+          && request.auth.uid in get(docPath('conversations', conversationId)).data.participantUids;
+        allow create: if signedIn()
+          && request.resource.data.keys().hasOnly(['senderUid', 'text', 'createdAt'])
+          && request.resource.data.senderUid == request.auth.uid
+          && shortString(request.resource.data.text, 1, 1000)
+          && request.auth.uid in getAfter(docPath('conversations', conversationId)).data.participantUids;
+        allow update, delete: if false;
+      }
+    }
+  }
+}
