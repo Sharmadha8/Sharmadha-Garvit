@@ -1,0 +1,5 @@
+# Python packages for src/scripts/build_education.py
+# Install: python -m pip install -r src/scripts/requirements.txt
+pandas>=2.0
+numpy>=1.26
+scikit-learn>=1.4
