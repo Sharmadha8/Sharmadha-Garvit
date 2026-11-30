@@ -1,9 +1,12 @@
-// Login (#/login): Google, or email and password (sign in / create account / reset).
+// Login (#/login): "Try the demo" (anonymous sign-in, no account needed), Google, or
+// email and password (sign in / create account / reset).
 // After sign-in, App's redirect logic sends the user on (profile setup or their destination).
+// Demo users get a ready-made demo school profile (see AuthProvider), so they skip setup.
 import { useState } from 'react'
 import {
-  createUserWithEmailAndPassword, GoogleAuthProvider, sendPasswordResetEmail, signInWithEmailAndPassword, signInWithPopup,
+  createUserWithEmailAndPassword, GoogleAuthProvider, sendPasswordResetEmail, signInAnonymously, signInWithEmailAndPassword, signInWithPopup,
 } from 'firebase/auth'
+import { PlayCircle } from 'lucide-react'
 import { auth } from '../firebase'
 import { friendlyError } from '../auth/friendlyErrors'
 
@@ -15,17 +18,23 @@ export default function LoginPage() {
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
 
-  async function run(task) {
+  async function run(task, describe = friendlyError) {
     setBusy(true)
     setError('')
     setNotice('')
     try {
       await task()
     } catch (caught) {
-      setError(friendlyError(caught))
+      setError(describe(caught))
     }
     setBusy(false)
   }
+
+  // Demo: anonymous sign-in. If the project hasn't enabled Anonymous sign-in, say exactly that.
+  const tryDemo = () => run(() => signInAnonymously(auth), (caught) => (
+    ['auth/operation-not-allowed', 'auth/admin-restricted-operation'].includes(caught?.code)
+      ? 'The demo isn’t switched on for this project yet. In Firebase → Authentication → Sign-in method, enable Anonymous.'
+      : friendlyError(caught)))
 
   const continueWithGoogle = () => run(() => signInWithPopup(auth, new GoogleAuthProvider()))
 
@@ -58,10 +67,18 @@ export default function LoginPage() {
     <main className="auth-page">
       <div className="auth-card">
         <h1>{heading}</h1>
-        <p className="auth-lead">Sign in to use the Resource Exchange. The globe and country reports stay open to everyone.</p>
+        <p className="auth-lead">Sign in to use the Transition Tracker and the Exchange. The globe and country reports stay open to everyone.</p>
 
         {mode !== 'reset' && (
           <>
+            <button type="button" className="demo-btn" onClick={tryDemo} disabled={busy}>
+              <PlayCircle size={22} strokeWidth={1.5} aria-hidden="true" />
+              <span>
+                <strong>Try the demo</strong>
+                <small>No account needed. You’ll be a demo school in Maputo, Mozambique, with a sample class.</small>
+              </span>
+            </button>
+            <p className="auth-divider"><span>or sign in</span></p>
             <button type="button" className="google-btn" onClick={continueWithGoogle} disabled={busy}>
               <span className="google-mark" aria-hidden="true">G</span>
               Continue with Google

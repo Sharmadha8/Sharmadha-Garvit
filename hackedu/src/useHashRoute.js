@@ -4,7 +4,7 @@
 //   "#/tracker"                            → the Transition Tracker (schools)
 //   "#/exchange"                           → the Resource Exchange
 //   "#/exchange?need=learning-kits&qty=12" → the Exchange with the "I need" form prefilled
-//   "#/login", "#/setup", "#/profile", "#/messages" → account pages
+//   "#/login", "#/setup", "#/profile" → account pages
 // Hash links work with refresh, direct links, and the browser's back/forward buttons.
 // Because the prefill lives in the URL, it can be saved and restored around a login redirect.
 import { useEffect, useMemo, useState } from 'react'
@@ -20,7 +20,6 @@ const PATHS = [
   ['/setup', 'profileSetup'],
   ['/profile/setup', 'profileSetup'], // older links
   ['/profile', 'profile'],
-  ['/messages', 'messages'],
 ]
 
 // "#/exchange?need=books" → { route: 'exchange', params: URLSearchParams, code: null }
@@ -52,7 +51,7 @@ export function goTo(route) {
   window.location.hash = ROUTES[route]
 }
 
-// Go to any hash, e.g. navigate('#/messages?c=abc').
+// Go to any hash, e.g. navigate('#/exchange?need=books').
 export function navigate(hash) {
   window.location.hash = hash
 }

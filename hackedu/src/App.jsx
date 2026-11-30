@@ -20,7 +20,6 @@ import ResourceExchange from './pages/ResourceExchange'
 import TrackerPage from './pages/TrackerPage'
 import LoginPage from './pages/LoginPage'
 import ProfilePage from './pages/ProfilePage'
-import MessagesPage from './pages/MessagesPage'
 import AccountGate from './auth/AccountGate'
 import { useAuth } from './auth/authContext'
 import { useAuthRedirects } from './auth/useAuthRedirects'
@@ -64,7 +63,7 @@ export default function App() {
   const { user, loading: authLoading } = useAuth()
   const narrow = useNarrowScreen()
   const lite = !hasWebGL || narrow
-  // Tracker, Exchange, Messages and Profile need an account; this sends people to login or setup and back.
+  // Tracker, Exchange and Profile need an account; this sends people to login or setup and back.
   useAuthRedirects(route, hash)
 
   // Load everything once: map shapes, latest figures, models and findings.
@@ -147,7 +146,6 @@ export default function App() {
       )}
       {route === 'profileSetup' && <AccountGate needsProfile={false}><ProfilePage key="setup" mode="setup" /></AccountGate>}
       {route === 'profile' && <AccountGate><ProfilePage key="edit" mode="edit" /></AccountGate>}
-      {route === 'messages' && <AccountGate><MessagesPage params={routeParams} /></AccountGate>}
 
       {explore && (
         <main className="explore-page">

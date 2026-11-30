@@ -1,11 +1,10 @@
 // Header account control. Signed out: a "Sign in" link. Signed in: an initials button
-// that opens a small menu (Profile, Messages with unread badge, Sign out).
+// that opens a small menu (Profile, Sign out). Demo accounts show a "Demo data" badge.
 import { useEffect, useRef, useState } from 'react'
 import { signOut } from 'firebase/auth'
 import { LogIn } from 'lucide-react'
 import { auth, firebaseReady } from '../firebase'
 import { useAuth } from '../auth/authContext'
-import { useConversations } from '../messages/conversationsContext'
 
 function initialsOf(name) {
   const words = (name ?? '').trim().split(/\s+/).filter(Boolean)
@@ -13,8 +12,7 @@ function initialsOf(name) {
 }
 
 export default function UserMenu() {
-  const { user, profile, loading } = useAuth()
-  const { unreadTotal: unread } = useConversations()
+  const { user, profile, isDemo, loading } = useAuth()
   const [open, setOpen] = useState(false)
   const wrap = useRef(null)
 
@@ -41,25 +39,24 @@ export default function UserMenu() {
     )
   }
 
-  const name = profile?.displayName || user.displayName || user.email
+  const name = profile?.private?.displayName || user.displayName || user.email || 'Demo user'
   const close = () => setOpen(false)
 
   return (
     <div className="user-menu" ref={wrap}>
+      {isDemo && <span className="demo-badge" title="You’re using a demo account with fictional data.">Demo data</span>}
       <button type="button" className="avatar-btn" aria-haspopup="true" aria-expanded={open}
-        aria-label={`Account menu for ${name}${unread ? `, ${unread} unread messages` : ''}`} onClick={() => setOpen((value) => !value)}>
+        aria-label={`Account menu for ${name}`} onClick={() => setOpen((value) => !value)}>
         {initialsOf(name)}
-        {unread > 0 && <span className="badge-dot" aria-hidden="true">{unread > 9 ? '9+' : unread}</span>}
       </button>
       {open && (
         <div className="user-menu-panel">
           <p className="user-menu-name">{name}</p>
           {profile?.orgName && <p className="user-menu-org">{profile.orgName}</p>}
           <a href="#/profile" onClick={close}>Profile</a>
-          <a href="#/messages" onClick={close}>
-            Messages {unread > 0 && <span className="badge">{unread}</span>}
-          </a>
-          <button type="button" onClick={() => { close(); signOut(auth); window.location.hash = '#/' }}>Sign out</button>
+          <button type="button" onClick={() => { close(); signOut(auth); window.location.hash = '#/' }}>
+            {isDemo ? 'Sign out (ends the demo)' : 'Sign out'}
+          </button>
         </div>
       )}
     </div>

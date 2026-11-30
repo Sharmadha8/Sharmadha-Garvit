@@ -1,10 +1,9 @@
-// Location helpers for the profile: browser location, and turning places into
-// names and coordinates with OpenStreetMap's Nominatim service (free, no key).
-// Coordinates sent to Nominatim are rounded to 2 decimals (about 1 km) for privacy.
-import { geohashForLocation } from 'geofire-common'
-
-const NOMINATIM = 'https://nominatim.openstreetmap.org'
-const round2 = (value) => Math.round(value * 100) / 100
+// Location helpers for the profile and listings.
+// No outside lookup service: "Use my location" asks the browser, and typed places are matched
+// against a short built-in list of cities (real coordinates). Nothing about the user's location
+// leaves the app except what they save to their own Firestore profile.
+import { distanceBetween, geohashForLocation } from 'geofire-common'
+import { CITIES } from './cities'
 
 export const geohashFor = (lat, lng) => geohashForLocation([lat, lng])
 
@@ -28,43 +27,25 @@ export function getBrowserPosition() {
   })
 }
 
-// "Maputo, Mozambique" from an address object returned by Nominatim.
-function shortLabel(address, fallback) {
-  const place = address?.city || address?.town || address?.village || address?.municipality || address?.county || address?.state
-  const country = address?.country
-  if (place && country) return `${place}, ${country}`
-  return place || country || fallback
-}
+const NEAREST_CITY_KM = 50
 
-// Readable place name for a position, or null if the lookup fails.
-export async function placeNameFor(lat, lng) {
-  try {
-    const url = `${NOMINATIM}/reverse?format=jsonv2&zoom=10&accept-language=en&lat=${round2(lat)}&lon=${round2(lng)}`
-    const response = await fetch(url)
-    if (!response.ok) return null
-    const data = await response.json()
-    return shortLabel(data.address, null)
-  } catch {
-    return null
+// Name of the closest listed city within 50 km (e.g. "Maputo, Mozambique"), or null.
+export function placeNameFor(lat, lng) {
+  let best = null
+  for (const city of CITIES) {
+    const km = distanceBetween([lat, lng], [city.lat, city.lng])
+    if (km <= NEAREST_CITY_KM && (!best || km < best.km)) best = { km, label: city.label }
   }
+  return best?.label ?? null
 }
 
-// Up to 5 matching places for a typed town or city: [{ label, lat, lng }].
-// Throws a friendly error if the service can't be reached.
+// Up to 6 listed cities whose name or country starts with (or contains) the typed text.
+// Returns [{ label, detail, lat, lng }]. Kept async so callers don't change if a real
+// lookup service is added later.
 export async function searchPlaces(text) {
-  const url = `${NOMINATIM}/search?format=jsonv2&addressdetails=1&limit=5&accept-language=en&q=${encodeURIComponent(text)}`
-  let response
-  try {
-    response = await fetch(url)
-  } catch {
-    throw new Error('We couldn’t reach the place search. Check your connection and try again.')
-  }
-  if (!response.ok) throw new Error('The place search isn’t answering right now. Try again in a moment.')
-  const results = await response.json()
-  return results.map((result) => ({
-    label: shortLabel(result.address, result.display_name),
-    detail: result.display_name,
-    lat: Number(result.lat),
-    lng: Number(result.lon),
-  }))
+  const query = text.trim().toLowerCase()
+  if (!query) return []
+  const starts = CITIES.filter((city) => city.label.toLowerCase().startsWith(query))
+  const contains = CITIES.filter((city) => !starts.includes(city) && city.label.toLowerCase().includes(query))
+  return [...starts, ...contains].slice(0, 6).map((city) => ({ ...city, detail: city.region }))
 }

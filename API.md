@@ -193,3 +193,28 @@ Request `{ "countryCode": "MOZ" }`. Response:
   "source": "ai", "model": "gemma-4-31b-it" }
 ```
 `source` is `"rules"` (with `note`) when no key is set, the model fails, times out (~20 s) or returns numbers that aren't in the country's data. The model only receives that one country's figures, type, outlook and venue result; never student data. `400` for an unknown country code.
+
+## Firestore: accounts (Phase 4)
+
+Enforced by `hackedu/firestore.rules`. Only organisation, role, place name and radius are visible to other signed-in users.
+
+`users/{uid}` (public to signed-in users; owner writes)
+
+| Field | Type | Notes |
+|---|---|---|
+| `orgName` | string 1–120 | School or organisation |
+| `role` | `"school"` \| `"donor"` | Sets the landing page: school → Tracker, donor → Exchange |
+| `locationLabel` | string 1–120 | e.g. `"Maputo, Mozambique"` |
+| `radiusMiles` | 5 \| 10 \| 25 \| 50 \| 100 | Default search radius |
+| `isDemo` | `true` (only) | Present exactly when the account is a "Try the demo" (anonymous) account |
+| `createdAt`, `updatedAt` | timestamp | |
+
+`users/{uid}/private/info` (owner only)
+
+| Field | Type | Notes |
+|---|---|---|
+| `displayName` | string 1–80 | Never shown to others |
+| `contactNote` | string 0–300 | Shared only when the owner accepts an exchange (Phase 6) |
+| `lat`, `lng` | number | Exact position, never shown to others |
+| `geohash` | string | For radius search |
+| `email` | string | Empty for demo accounts |

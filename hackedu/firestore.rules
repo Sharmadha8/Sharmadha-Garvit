@@ -28,22 +28,29 @@ service cloud.firestore {
     }
 
     // ---------- users/{uid}: public profile ----------
-    // Other signed-in users see only names, role, a readable place name and an optional note.
-    function validPublicProfile(data) {
-      return data.keys().hasOnly(['displayName', 'orgName', 'role', 'locationLabel',
-                                  'radiusMiles', 'contactNote', 'createdAt', 'updatedAt'])
-        && data.keys().hasAll(['displayName', 'orgName', 'role', 'locationLabel', 'radiusMiles'])
-        && shortString(data.displayName, 1, 80)
-        && shortString(data.orgName, 1, 120)
-        && data.role in ['school', 'donor', 'both']
-        && shortString(data.locationLabel, 1, 120)
-        && data.radiusMiles in [5, 10, 25, 50, 100]
-        && (!('contactNote' in data) || shortString(data.contactNote, 0, 300));
+    // Other signed-in users see only organisation, role, a readable place name and radius.
+    // Names, contact notes, email and exact coordinates live in the owner-only private doc.
+    function isAnonymousUser() {
+      return request.auth.token.firebase.sign_in_provider == 'anonymous';
     }
 
-    // Private details: exact location and email. Owner only.
+    function validPublicProfile(data) {
+      return data.keys().hasOnly(['orgName', 'role', 'locationLabel', 'radiusMiles', 'isDemo', 'createdAt', 'updatedAt'])
+        && data.keys().hasAll(['orgName', 'role', 'locationLabel', 'radiusMiles'])
+        && shortString(data.orgName, 1, 120)
+        && data.role in ['school', 'donor']
+        && shortString(data.locationLabel, 1, 120)
+        && data.radiusMiles in [5, 10, 25, 50, 100]
+        // Demo accounts (anonymous sign-in) are always marked; real accounts never are.
+        && (('isDemo' in data) == isAnonymousUser())
+        && (!('isDemo' in data) || data.isDemo == true);
+    }
+
+    // Private details: name, contact note, exact location and email. Owner only.
     function validPrivateInfo(data) {
-      return data.keys().hasOnly(['lat', 'lng', 'geohash', 'email', 'updatedAt'])
+      return data.keys().hasOnly(['displayName', 'contactNote', 'lat', 'lng', 'geohash', 'email', 'updatedAt'])
+        && shortString(data.displayName, 1, 80)
+        && (!('contactNote' in data) || shortString(data.contactNote, 0, 300))
         && data.lat is number && data.lat >= -90 && data.lat <= 90
         && data.lng is number && data.lng >= -180 && data.lng <= 180
         && shortString(data.geohash, 1, 12)

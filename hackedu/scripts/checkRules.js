@@ -4,7 +4,7 @@
 // Three test users: A (school), B (donor), C (outsider). Each line prints PASS or FAIL.
 // Uses the app's own Exchange and messaging functions, plus a few deliberate attacks.
 import { initializeApp } from 'firebase/app'
-import { connectAuthEmulator, createUserWithEmailAndPassword, getAuth, signOut } from 'firebase/auth'
+import { connectAuthEmulator, createUserWithEmailAndPassword, getAuth, signInAnonymously, signOut } from 'firebase/auth'
 import {
   collection, connectFirestoreEmulator, doc, getDoc, getDocs, getFirestore, query, runTransaction, setDoc, setLogLevel, updateDoc, where, writeBatch,
 } from 'firebase/firestore'
@@ -29,8 +29,16 @@ function client(name) {
 async function makeUser(name, org, lat, lng) {
   const c = client(name)
   const { user } = await createUserWithEmailAndPassword(c.auth, `rules-${name}-${stamp}@example.com`, 'secret123')
-  await setDoc(doc(c.db, 'users', user.uid), { displayName: name, orgName: org, role: 'both', locationLabel: 'Test place', radiusMiles: 25 })
+  await saveTestProfile(c.db, user.uid, org, lat, lng)
   return { ...c, user, profile: { orgName: org }, location: { lat, lng, label: 'Test place' } }
+}
+
+// Same shape as src/profile/profileApi.js: public profile + owner-only private details.
+async function saveTestProfile(db, uid, org, lat, lng, extra = {}) {
+  const batch = writeBatch(db)
+  batch.set(doc(db, 'users', uid), { orgName: org, role: 'school', locationLabel: 'Test place', radiusMiles: 25, ...extra })
+  batch.set(doc(db, 'users', uid, 'private', 'info'), { displayName: `Tester ${org}`, contactNote: '', lat, lng, geohash: 'ke7', email: '' })
+  await batch.commit()
 }
 
 async function expectAllowed(label, action) {
@@ -43,6 +51,17 @@ async function expectDenied(label, action) {
 const A = await makeUser('a', 'Test School A', -25.97, 32.57)
 const B = await makeUser('b', 'Test Donor B', -25.96, 32.46)
 const C = await makeUser('c', 'Outsider C', -25.97, 32.57)
+// ---------- Profiles ----------
+await expectAllowed('B reads A’s public profile', () => getDoc(doc(B.db, 'users', A.user.uid)))
+await expectDenied('B reads A’s private details (name, exact location)', () => getDoc(doc(B.db, 'users', A.user.uid, 'private', 'info')))
+await expectDenied('B edits A’s profile', () => setDoc(doc(B.db, 'users', A.user.uid), { orgName: 'Hacked', role: 'school', locationLabel: 'x', radiusMiles: 25 }))
+await expectDenied('A puts their name in the public profile', () => setDoc(doc(A.db, 'users', A.user.uid), { orgName: 'Test School A', role: 'school', locationLabel: 'Test place', radiusMiles: 25, displayName: 'Leak' }))
+await expectDenied('A (real account) marks itself as demo', () => setDoc(doc(A.db, 'users', A.user.uid), { orgName: 'Test School A', role: 'school', locationLabel: 'Test place', radiusMiles: 25, isDemo: true }))
+const D = client('d')
+const demoUser = (await signInAnonymously(D.auth)).user
+await expectDenied('Demo (anonymous) profile without the demo mark', () => saveTestProfile(D.db, demoUser.uid, 'Demo Primary School', -25.97, 32.57))
+await expectAllowed('Demo (anonymous) profile marked isDemo', () => saveTestProfile(D.db, demoUser.uid, 'Demo Primary School', -25.97, 32.57, { isDemo: true }))
+
 const form = (extra) => ({ item: 'learning_kits', details: '', ...extra })
 
 // ---------- Listings ----------

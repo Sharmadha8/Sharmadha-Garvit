@@ -1960,3 +1960,61 @@ a.text-btn { text-decoration: none; }
   .action-plan-card .plan-actions { display: none !important; }
   .country-report::backdrop { background: #fff !important; backdrop-filter: none !important; }
 }
+
+/* ---------- Phase 4: demo mode, role choice, setup checklist ---------- */
+.user-menu { display: flex; align-items: center; gap: 8px; }
+.demo-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border: 1px solid #ffc89080;
+  border-radius: 999px;
+  background: #ffc89018;
+  color: #ffd9b0;
+  font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+  font-size: 11px;
+  white-space: nowrap;
+}
+.demo-btn {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 64px;
+  padding: 12px 16px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--accent);
+  color: var(--accent-text);
+  text-align: left;
+  cursor: pointer;
+}
+.demo-btn:hover:not(:disabled) { filter: brightness(1.06); }
+.demo-btn:disabled { opacity: 0.7; cursor: wait; }
+.demo-btn span { display: grid; gap: 2px; }
+.demo-btn strong { font-size: 17px; font-weight: 600; }
+.demo-btn small { font-size: 13px; opacity: 0.85; }
+.demo-btn:focus-visible, .role-option:focus-within { outline: 2px solid #ffffff; outline-offset: 2px; }
+
+.role-field { border: 0; padding: 0; margin: 0; }
+.role-field legend { margin-bottom: 8px; font-weight: 500; }
+.role-options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.role-option {
+  display: grid;
+  gap: 4px;
+  min-height: 72px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: #ffffff08;
+  cursor: pointer;
+}
+.role-option.is-selected { border-color: var(--accent); background: #ffc89014; }
+.role-option input { position: absolute; opacity: 0; pointer-events: none; }
+.role-option strong { font-size: 15px; }
+.role-option span { font-size: 13px; color: var(--muted, #aebdd2); }
+@media (max-width: 499px) { .role-options { grid-template-columns: 1fr; } }
+
+.place-search input { width: 100%; }
+.place-results button { min-height: 40px; }
+.setup-steps { display: grid; gap: 8px; margin: 0 0 18px; padding-left: 20px; line-height: 1.5; }

@@ -64,14 +64,14 @@ const USERS = [
     ],
   },
   {
-    email: 'demo-hilltop-group@ecoscope.example', displayName: 'Demo Organiser', orgName: 'Demo: Hilltop Community Group', role: 'both', place: PLACES.marracuene,
+    email: 'demo-hilltop-group@ecoscope.example', displayName: 'Demo Organiser', orgName: 'Demo: Hilltop Community Group', role: 'donor', place: PLACES.marracuene,
     listings: [
       { type: 'spare', item: 'learning_kits', quantity: 5, condition: 'needs_repair', details: 'A few pieces missing.' },
       { type: 'need', item: 'desks', quantity: 10, acceptsNeedsRepair: true, details: '' },
     ],
   },
   {
-    email: 'demo-coastline-secondary@ecoscope.example', displayName: 'Demo Head Teacher', orgName: 'Demo: Coastline Secondary', role: 'both', place: PLACES.xaiXai,
+    email: 'demo-coastline-secondary@ecoscope.example', displayName: 'Demo Head Teacher', orgName: 'Demo: Coastline Secondary', role: 'donor', place: PLACES.xaiXai,
     listings: [
       { type: 'spare', item: 'learning_kits', quantity: 10, condition: 'good', details: 'Outside the 50-mile radius of Maputo: widen to see it.' },
       { type: 'spare', item: 'uniforms', quantity: 20, condition: 'new', details: '' },
@@ -98,11 +98,11 @@ async function seedUser(spec) {
   // Profile (public) + exact location (private).
   const batch = writeBatch(db)
   batch.set(doc(db, 'users', user.uid), {
-    displayName: spec.displayName, orgName: spec.orgName, role: spec.role, locationLabel: place.label,
-    radiusMiles: 25, contactNote: 'Fictional demo organisation.', createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
+    orgName: spec.orgName, role: spec.role, locationLabel: place.label,
+    radiusMiles: 25, createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
   })
   batch.set(doc(db, 'users', user.uid, 'private', 'info'), {
-    lat: place.lat, lng: place.lng, geohash: geohashForLocation([place.lat, place.lng]), email: spec.email, updatedAt: serverTimestamp(),
+    displayName: spec.displayName, contactNote: 'Fictional demo organisation.', lat: place.lat, lng: place.lng, geohash: geohashForLocation([place.lat, place.lng]), email: spec.email, updatedAt: serverTimestamp(),
   })
   await batch.commit()
 
