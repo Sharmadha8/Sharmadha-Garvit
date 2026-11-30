@@ -1,4 +1,4 @@
-// Profile setup (#/profile/setup, first login) and editing (#/profile).
+// Profile setup (#/setup, first login) and editing (#/profile).
 // Public fields go to users/{uid}; exact coordinates and email go to the owner-only
 // users/{uid}/private/info. After setup, App's redirect logic returns the user to
 // where they were heading (default: the Exchange).

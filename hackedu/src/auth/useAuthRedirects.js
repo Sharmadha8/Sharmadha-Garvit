@@ -1,6 +1,6 @@
 // All login/profile redirects in one place:
-//   Exchange, Messages, Profile:  signed out → #/login, no profile → #/profile/setup
-//   #/profile/setup:              signed out → #/login, profile done → back to the saved destination
+//   Exchange, Messages, Profile:  signed out → #/login, no profile → #/setup
+//   #/setup:              signed out → #/login, profile done → back to the saved destination
 //   #/login:                      already signed in → saved destination (or profile setup)
 // The page the user was heading to (with any ?need=… prefill) is saved first and restored after.
 // location.replace() keeps these hops out of the browser history, so Back doesn't loop.
@@ -9,7 +9,7 @@ import { firebaseReady } from '../firebase'
 import { useAuth } from './authContext'
 import { rememberDestination, takeDestination } from './destination'
 
-const NEEDS_PROFILE = ['exchange', 'messages', 'profile']
+const NEEDS_PROFILE = ['tracker', 'exchange', 'messages', 'profile']
 
 export function useAuthRedirects(route, hash) {
   const { user, hasProfile, loading, error } = useAuth()
@@ -24,13 +24,13 @@ export function useAuthRedirects(route, hash) {
         go('#/login')
       } else if (route !== 'profileSetup' && !hasProfile) {
         rememberDestination(hash)
-        go('#/profile/setup')
+        go('#/setup')
       } else if (route === 'profileSetup' && hasProfile) {
         go(takeDestination())
       }
       return
     }
 
-    if (route === 'login' && user) go(hasProfile ? takeDestination() : '#/profile/setup')
+    if (route === 'login' && user) go(hasProfile ? takeDestination() : '#/setup')
   }, [route, hash, user, hasProfile, loading, error])
 }

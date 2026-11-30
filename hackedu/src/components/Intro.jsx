@@ -1,8 +1,16 @@
+// Explore intro: the one-time typewriter headline, the world stat line and one next step.
+// The numbers come from findings.json (stalledProgress), never typed in by hand.
 import { useEffect, useState } from 'react'
 
 const title = 'View analysis throughout the world'
 
-export default function Intro({ worldTotal, onTrends }) {
+// Scroll to the findings below the globe (a hash link would change the page route).
+function scrollToFindings() {
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  document.getElementById('key-findings')?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' })
+}
+
+export default function Intro({ stalled, onMethods }) {
   const [letters, setLetters] = useState(0)
 
   useEffect(() => {
@@ -27,18 +35,19 @@ export default function Intro({ worldTotal, onTrends }) {
         </span>
       </h1>
 
-      {worldTotal && (
+      {stalled && (
         <figure className="intro-figure">
-          <strong>{Math.round(worldTotal.total / 1e6)} million</strong>
-          <figcaption>children and youth were out of school in <span className="intro-year">{worldTotal.year}</span>. See where the gaps are.</figcaption>
+          <strong>{Math.round(stalled.y2019 / 1e6)} million children out of school (<span className="intro-year">2019</span>).</strong>
+          <figcaption>
+            Progress has stalled since 2013. On current trends, about {Math.round(stalled.projection2030 / 1e6)} million in <span className="intro-year">2030</span>.
+          </figcaption>
         </figure>
       )}
 
-      <p className="intro-guide">Pick a measure to compare countries. Select a country to see its numbers and charts.</p>
-      {worldTotal && (
-        <button type="button" className="trends-link" onClick={onTrends}>
-          World trends <span aria-hidden="true">↗</span>
-        </button>
+      <p className="intro-guide">Pick a layer to compare countries. Select a country to see why children leave and what can help.</p>
+      <button type="button" className="trends-link" onClick={scrollToFindings}>See the key findings <span aria-hidden="true">↓</span></button>
+      {onMethods && (
+        <button type="button" className="trends-link methods-link" onClick={onMethods}>How we analyzed this</button>
       )}
     </section>
   )

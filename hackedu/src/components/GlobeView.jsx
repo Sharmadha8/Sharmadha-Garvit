@@ -2,7 +2,7 @@
 // borders. Handles the country tooltip and camera moves.
 import { useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react'
 import Globe from 'react-globe.gl'
-import { formatValue, getCountryColor, getLayer, getObservation } from '../config/layers'
+import { describeCountry, getCountryColor, getLayer } from '../config/layers'
 import Tooltip from './Tooltip'
 
 // Camera
@@ -18,7 +18,7 @@ const ALT_REST = 0.006
 const ALT_HOVER = 0.012
 const transparent = () => 'rgba(0,0,0,0)'
 
-export default function GlobeView({ ref, features, countriesByCode, activeLayer, selectedCode, onCountrySelect }) {
+export default function GlobeView({ ref, features, layerContext, activeLayer, selectedCode, onCountrySelect, onReady }) {
   const globeRef = useRef(null)
   const wrapRef = useRef(null)
   const [size, setSize] = useState({ width: 0, height: 0 })
@@ -34,9 +34,15 @@ export default function GlobeView({ ref, features, countriesByCode, activeLayer,
     return () => ro.disconnect()
   }, [])
 
+  // Start at the home view. The camera can move as soon as the globe exists (the Earth texture may
+  // still be loading), so tell the app it can fly then; a direct #/country link waits for this.
   const handleReady = useCallback(() => {
     globeRef.current?.pointOfView(HOME_VIEW)
   }, [])
+  const hasSize = size.width > 0 && size.height > 0
+  useEffect(() => {
+    if (hasSize && globeRef.current) onReady?.()
+  }, [hasSize, onReady])
 
   // The library handles drag, scroll and pinch. React only moves to a country or resets.
   useImperativeHandle(ref, () => ({
@@ -56,8 +62,8 @@ export default function GlobeView({ ref, features, countriesByCode, activeLayer,
   // --- Polygon styling ---
   // Earth shows the satellite texture; the other layers use measured values.
   const capColor = useCallback(
-    (f) => getCountryColor(countriesByCode.get(f.__code) ?? null, activeLayer),
-    [countriesByCode, activeLayer],
+    (f) => getCountryColor(layerContext, f.__code, activeLayer),
+    [layerContext, activeLayer],
   )
   const strokeColor = useCallback((feature) => {
     if (feature.__code === selectedCode) return BORDER_SELECTED
@@ -77,17 +83,9 @@ export default function GlobeView({ ref, features, countriesByCode, activeLayer,
     onCountrySelect(feature.__code)
   }, [onCountrySelect])
 
-  const hoveredCountry = hovered ? countriesByCode.get(hovered.__code) : null
-  const hoveredName = hoveredCountry?.name ?? hovered?.__name
-  const layer = getLayer(activeLayer)
-  const observation = layer?.field ? getObservation(hoveredCountry, layer) : null
-  let hint = 'View country report'
-  if (layer?.field) {
-    // Tooltip line: measure, value and the year it was reported.
-    hint = layer.label + ': ' + (observation?.value == null
-      ? 'No data'
-      : formatValue(observation.value, layer.unit) + ' · ' + observation.year)
-  }
+  // Tooltip: country, measure, value and the year it was reported.
+  const hoveredName = hovered ? (layerContext?.statsByCode.get(hovered.__code)?.name ?? hovered.__name) : null
+  const detail = hovered ? describeCountry(layerContext, hovered.__code, activeLayer) : null
 
   return (
     <div className="globe-wrap" ref={wrapRef} onPointerLeave={() => handleHover(null)}>
@@ -113,7 +111,7 @@ export default function GlobeView({ ref, features, countriesByCode, activeLayer,
           onPolygonClick={handleClick}
         />
       )}
-      <Tooltip title={selectedCode ? null : hoveredName} hint={hint} />
+      <Tooltip title={selectedCode ? null : hoveredName} measure={getLayer(activeLayer)?.label} detail={detail} />
     </div>
   )
 }

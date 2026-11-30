@@ -1,16 +1,24 @@
+// App: loads the data once, holds shared state (layer, dialogs) and picks the page for the route.
+// A country report lives at #/country/CODE over the Explore page: the camera flies to the
+// country first, then the report (and its blurred backdrop) appears. Direct links and Back work.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import './App.css'
-import { getCountries, getWorld } from './api/countries'
+import { getCountries } from './api/countries'
 import { getCountryShapes } from './api/geo'
-import { DEFAULT_LAYER } from './config/layers'
+import { getAnalysis, getCountryStats, getFindings } from './api/data'
+import { buildLayerContext, DEFAULT_LAYER } from './config/layers'
 import Header from './components/Header'
 import Intro from './components/Intro'
 import GlobeView from './components/GlobeView'
 import GlobeControls from './components/GlobeControls'
 import LayerDock from './components/LayerDock'
+import LiteMap from './components/LiteMap'
+import BiggestDrops from './components/BiggestDrops'
+import KeyFindings from './components/KeyFindings'
 import CountryReport from './components/CountryReport'
-import { CountrySearch, DataNotes, WorldTrends } from './components/ExploreDialog'
+import { CountrySearch, HowWeAnalyzed } from './components/ExploreDialog'
 import ResourceExchange from './pages/ResourceExchange'
+import TrackerPage from './pages/TrackerPage'
 import LoginPage from './pages/LoginPage'
 import ProfilePage from './pages/ProfilePage'
 import MessagesPage from './pages/MessagesPage'
@@ -18,10 +26,10 @@ import AccountGate from './auth/AccountGate'
 import { useAuth } from './auth/authContext'
 import { useAuthRedirects } from './auth/useAuthRedirects'
 import { firebaseReady } from './firebase'
-import { exchangeNeedLink, goTo, useHashRoute } from './useHashRoute'
+import { countryLink, exchangeNeedLink, navigate, useHashRoute } from './useHashRoute'
 import { itemSlug } from './exchange/config'
 
-// The globe needs WebGL. Without it we still offer search and country reports.
+// The 3D globe needs WebGL. Without it (or on small screens) Explore shows a flat map instead.
 function browserHasWebGL() {
   try {
     const canvas = document.createElement('canvas')
@@ -31,42 +39,53 @@ function browserHasWebGL() {
   }
 }
 const hasWebGL = browserHasWebGL()
+const NARROW = '(max-width: 699px)'
 
-function latestWorldTotal(world) {
-  const points = (world?.out_of_school_world ?? []).filter((point) => point.total != null)
-  return points.length ? points.reduce((latest, point) => point.year > latest.year ? point : latest) : null
+// True while the screen is narrower than 700px (updates when the window is resized).
+function useNarrowScreen() {
+  const [narrow, setNarrow] = useState(() => window.matchMedia(NARROW).matches)
+  useEffect(() => {
+    const query = window.matchMedia(NARROW)
+    const update = () => setNarrow(query.matches)
+    query.addEventListener('change', update)
+    return () => query.removeEventListener('change', update)
+  }, [])
+  return narrow
 }
 
 export default function App() {
   const [data, setData] = useState(null)
   const [error, setError] = useState(null)
   const [activeLayer, setActiveLayer] = useState(DEFAULT_LAYER)
-  const [selection, setSelection] = useState(null)
-  const [dialog, setDialog] = useState(null)
+  const [dialog, setDialog] = useState(null) // 'search' | 'about' | null
+  const [globeReady, setGlobeReady] = useState(false)
+  const [revealedVisit, setRevealedVisit] = useState(null) // which visit's report is showing
   const globeRef = useRef(null)
-  const { route, params: routeParams, hash } = useHashRoute()
+  const openedInApp = useRef(false) // a country opened from inside the app closes with Back
+  const { route, params: routeParams, hash, code: routeCode, visit } = useHashRoute()
   const { user, loading: authLoading } = useAuth()
-  // Exchange, Messages and Profile need an account; this sends people to login or setup and back.
+  const narrow = useNarrowScreen()
+  const lite = !hasWebGL || narrow
+  // Tracker, Exchange, Messages and Profile need an account; this sends people to login or setup and back.
   useAuthRedirects(route, hash)
 
-  // Load the map and both data files once. The world headline can be absent.
+  // Load everything once: map shapes, latest figures, models and findings.
+  // (countries.json is the older shape the country report still reads.)
   useEffect(() => {
     let cancelled = false
-    Promise.all([getCountries(), getCountryShapes(), getWorld().catch(() => null)])
-      .then(([countries, features, world]) => {
-        if (!cancelled) setData({ countries, features, world })
+    Promise.all([getCountries(), getCountryShapes(), getCountryStats(), getAnalysis(), getFindings()])
+      .then(([countries, features, stats, analysis, findings]) => {
+        if (!cancelled) setData({ countries, features, stats, analysis, findings })
       })
-      .catch((error) => {
-        if (!cancelled) setError(error)
-      })
+      .catch((loadError) => { if (!cancelled) setError(loadError) })
     return () => { cancelled = true }
   }, [])
 
+  // Ctrl/Cmd + K opens the country search.
   useEffect(() => {
     function handleKey(event) {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault()
-        setSelection(null)
         setDialog('search')
       }
     }
@@ -74,98 +93,104 @@ export default function App() {
     return () => window.removeEventListener('keydown', handleKey)
   }, [])
 
-  useEffect(() => {
-    if (!selection?.wait) return
-
-    // Let the camera arrive before the report blurs the scene.
-    const timer = window.setTimeout(() => {
-      setSelection((current) => current === selection ? { code: selection.code, wait: 0 } : current)
-    }, selection.wait)
-    return () => window.clearTimeout(timer)
-  }, [selection])
-
-  // The same ISO code links a CSV country to a shape and its report.
   const countriesByCode = useMemo(() => new Map((data?.countries ?? []).map((country) => [country.code, country])), [data])
   const shapesByCode = useMemo(() => new Map((data?.features ?? []).map((shape) => [shape.__code, shape])), [data])
+  const layerContext = useMemo(() => (data ? buildLayerContext(data.stats, data.analysis) : null), [data])
+  const countryCode = route === 'country' ? routeCode : null
 
-  // Globe click, tap and search all use this. The camera moves first; the
-  // report opens after `wait` ms. With no globe (other view, no WebGL) it opens at once.
+  // Country reveal: fly the camera to the country, THEN show the report.
+  // A direct link waits for the globe to be ready (with a fallback so it never hangs).
+  useEffect(() => {
+    if (!countryCode || !data) return undefined
+    const point = shapesByCode.get(countryCode)?.__centroid
+    if (!lite && point && !globeReady) {
+      const fallback = window.setTimeout(() => setRevealedVisit(visit), 5000)
+      return () => window.clearTimeout(fallback)
+    }
+    const delay = !lite && point ? (globeRef.current?.flyTo(point) ?? 0) : 0
+    const timer = window.setTimeout(() => setRevealedVisit(visit), delay)
+    return () => window.clearTimeout(timer)
+  }, [countryCode, visit, data, lite, globeReady, shapesByCode])
+  const reportCode = countryCode && revealedVisit === visit ? countryCode : null
+
+  // Globe click, map tap, search and list links all go through the URL.
   const selectCountry = useCallback((code) => {
     if (!code) return
     setDialog(null)
-    if (route !== 'globe') goTo('globe')
-    const point = shapesByCode.get(code)?.__centroid
-    const wait = point && route === 'globe' ? (globeRef.current?.flyTo(point) ?? 0) : 0
-    setSelection({ code, wait })
-  }, [shapesByCode, route])
+    openedInApp.current = true
+    navigate(countryLink(code))
+  }, [])
 
-  // Report → Resource Exchange: close the report and open the Exchange with the
-  // "I need" form prefilled through the URL, e.g. #/exchange?need=books
+  // Close the report: Back if we opened it, otherwise go to Explore.
+  const closeReport = useCallback(() => {
+    if (openedInApp.current) {
+      openedInApp.current = false
+      window.history.back()
+    } else {
+      navigate('#/')
+    }
+  }, [])
+
+  // Report → Exchange with the "I need" form prefilled through the URL, e.g. #/exchange?need=books
   function findResources({ item, quantity }) {
-    setSelection(null)
-    window.location.hash = exchangeNeedLink(itemSlug(item), quantity)
+    openedInApp.current = false
+    navigate(exchangeNeedLink(itemSlug(item), quantity))
   }
 
-  function resetGlobe() {
-    setSelection(null)
-    globeRef.current?.reset()
-  }
-
-  function openDialog(name) {
-    setSelection(null)
-    setDialog(name)
-  }
-
-  // The report belongs to the globe view; leaving the view (e.g. browser back) hides it.
-  const reportCode = route === 'globe' && selection?.wait === 0 ? selection.code : null
+  const onGlobeReady = useCallback(() => setGlobeReady(true), [])
+  const explore = route === 'globe' || route === 'country'
 
   return (
     <div className="app">
-      <Header route={route} onSearch={() => openDialog('search')} onAbout={() => openDialog('about')} />
+      <Header route={route} onSearch={() => setDialog('search')} onAbout={() => setDialog('about')} />
 
-      {route === 'exchange' && (
-        <AccountGate><ResourceExchange params={routeParams} /></AccountGate>
-      )}
+      {route === 'tracker' && <AccountGate><TrackerPage /></AccountGate>}
+      {route === 'exchange' && <AccountGate><ResourceExchange params={routeParams} /></AccountGate>}
       {route === 'login' && (
         firebaseReady && !authLoading && !user ? <LoginPage /> : <AccountGate needsProfile={false}><p className="page-status">Signing you in…</p></AccountGate>
       )}
       {route === 'profileSetup' && <AccountGate needsProfile={false}><ProfilePage key="setup" mode="setup" /></AccountGate>}
       {route === 'profile' && <AccountGate><ProfilePage key="edit" mode="edit" /></AccountGate>}
       {route === 'messages' && <AccountGate><MessagesPage params={routeParams} /></AccountGate>}
-      {route === 'globe' && (
-        <main className="stage">
-          {error && <p className="status">Could not load education data.</p>}
-          {!error && !data && <p className="status">Loading the globe…</p>}
-          {data && !hasWebGL && (
-            <div className="status no-webgl">
-              <p>This browser can’t show the 3D globe (WebGL is unavailable).</p>
-              <p>You can still search for a country and open its report.</p>
-              <button type="button" className="outline-btn" onClick={() => openDialog('search')}>Find a country</button>
+
+      {explore && (
+        <main className="explore-page">
+          <section className={lite ? 'stage is-lite' : 'stage'} aria-label="World map">
+            {error && <p className="status">Could not load education data. Check your connection and refresh.</p>}
+            {!error && !data && <p className="status" role="status">Loading the globe…</p>}
+            {data && !lite && (
+              <GlobeView ref={globeRef} features={data.features} layerContext={layerContext} activeLayer={activeLayer}
+                selectedCode={countryCode} onCountrySelect={selectCountry} onReady={onGlobeReady} />
+            )}
+            <Intro stalled={data?.findings.stalledProgress} onMethods={() => setDialog('about')} />
+            {data && lite && (
+              <LiteMap features={data.features} layerContext={layerContext} activeLayer={activeLayer} onCountrySelect={selectCountry} />
+            )}
+            {data && !lite && <GlobeControls onReset={() => globeRef.current?.reset()} />}
+            {data && (
+              <LayerDock activeLayer={activeLayer} layerContext={layerContext} onChange={setActiveLayer}
+                hint={lite ? null : 'Drag to orbit · Scroll to zoom · Select a country'} />
+            )}
+          </section>
+
+          {data && (
+            <div className="explore-sections" id="key-findings">
+              <BiggestDrops stats={data.stats} />
+              <KeyFindings findings={data.findings} stats={data.stats} />
+              <button type="button" className="outline-btn methods-btn" onClick={() => setDialog('about')}>How we analyzed this</button>
             </div>
           )}
-          {data && hasWebGL && (
-            <GlobeView
-              ref={globeRef} features={data.features} countriesByCode={countriesByCode}
-              activeLayer={activeLayer} selectedCode={selection?.code}
-              onCountrySelect={selectCountry}
-            />
-          )}
-
-          <Intro worldTotal={latestWorldTotal(data?.world)} onTrends={() => openDialog('trends')} />
-          {hasWebGL && <GlobeControls onReset={resetGlobe} />}
-          {hasWebGL && <LayerDock activeLayer={activeLayer} onChange={setActiveLayer} />}
         </main>
       )}
 
       {reportCode && (
-        <CountryReport key={reportCode} country={countriesByCode.get(reportCode)} shape={shapesByCode.get(reportCode)}
-          code={reportCode} onClose={() => setSelection(null)}
-          onShowRetentionLayer={() => { setActiveLayer('retention'); setSelection(null) }}
+        <CountryReport key={`${reportCode}-${visit}`} country={countriesByCode.get(reportCode)} shape={shapesByCode.get(reportCode)}
+          code={reportCode} onClose={closeReport}
+          onShowRetentionLayer={() => { setActiveLayer('drop'); closeReport() }}
           onFindResources={findResources} />
       )}
-      {dialog === 'search' && <CountrySearch countries={data?.countries ?? []} onSelect={selectCountry} onClose={() => setDialog(null)} />}
-      {dialog === 'trends' && <WorldTrends world={data?.world} onClose={() => setDialog(null)} />}
-      {dialog === 'about' && <DataNotes onClose={() => setDialog(null)} />}
+      {dialog === 'search' && <CountrySearch countries={data?.stats ?? []} onSelect={selectCountry} onClose={() => setDialog(null)} />}
+      {dialog === 'about' && <HowWeAnalyzed analysis={data?.analysis} findings={data?.findings} onClose={() => setDialog(null)} />}
     </div>
   )
 }

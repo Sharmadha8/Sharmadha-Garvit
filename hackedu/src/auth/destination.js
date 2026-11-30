@@ -6,7 +6,7 @@ const DEFAULT_DESTINATION = '#/exchange'
 
 export function rememberDestination(hash) {
   // Never remember the login or setup pages themselves.
-  if (!hash || hash.startsWith('#/login') || hash.startsWith('#/profile/setup')) return
+  if (!hash || hash.startsWith('#/login') || hash.startsWith('#/setup') || hash.startsWith('#/profile/setup')) return
   try { sessionStorage.setItem(KEY, hash) } catch { /* storage blocked: fall back to the default */ }
 }
 
