@@ -2135,3 +2135,74 @@ a.text-btn { text-decoration: none; }
   .parent-sheet .sheet-lines span { display: block; height: 30px; border-bottom: 1px solid #999; }
   .tracker-page { overflow: visible; }
 }
+
+/* ---------- Phase 6: Exchange ---------- */
+.exchange-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px 20px; padding: 12px 16px; }
+.radius-control { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 15px; }
+.radius-control select, .confirm-body input { min-height: 36px; padding: 0 8px; border: 1px solid var(--border); border-radius: var(--radius-control); background: #0b1424; color: var(--text); font: inherit; }
+.exchange-bar .reuse-counter { display: flex; align-items: center; gap: 8px; margin: 0; padding: 0; border: 0; background: none; color: #c9d6e6; font-size: 14px; }
+.reuse-counter strong { color: #8fc6a0; font-size: 18px; font-weight: 500; }
+
+.exchange-choices { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
+.exchange-choice {
+  display: flex; align-items: center; gap: 14px; min-height: 76px; padding: 14px 18px;
+  border: 1px solid var(--border); border-radius: var(--radius-panel); background: var(--surface);
+  color: var(--text); text-align: left; cursor: pointer; transition: border-color var(--fast) var(--ease), background var(--fast) var(--ease);
+}
+.exchange-choice:hover, .exchange-choice.is-active { border-color: var(--accent); background: #ffc89012; }
+.exchange-choice:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.exchange-choice span { display: grid; gap: 2px; }
+.exchange-choice strong { font-size: 18px; font-weight: 500; }
+.exchange-choice small { color: #aebdd2; font-size: 13px; }
+.exchange-choice svg { color: var(--accent); flex: none; }
+.donor-prompt { margin: 12px 0 0; padding: 10px 14px; border-left: 3px solid var(--accent); background: #ffc8900d; font-size: 14px; }
+
+.tracker-notice.is-error { background: #e5675f1a; border-color: #e5675f66; }
+.tracker-notice.is-warn { background: #ffc8901a; border-color: #ffc89066; }
+
+.listing-form { display: grid; gap: 12px; padding: 18px; margin-top: 14px; }
+.listing-form h2 { margin: 0; }
+.check-row { display: flex; align-items: center; gap: 10px; min-height: 40px; font-size: 14px; cursor: pointer; }
+.check-row input { width: 18px; height: 18px; }
+
+.exchange-page .match-list { list-style: none; display: grid; gap: 10px; padding: 0; margin: 10px 0 0; }
+.match-card { display: grid; grid-template-columns: 1fr auto auto; gap: 8px 16px; align-items: center; padding: 14px 16px; }
+.match-main { display: grid; gap: 3px; min-width: 0; }
+.match-org { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; font-weight: 500; }
+.match-meta { margin: 0; color: #aebdd2; font-size: 13px; }
+.match-meta strong { color: var(--text); font-weight: 500; }
+.match-distance { font-family: var(--font-mono); font-size: 13px; color: #c9d6e6; white-space: nowrap; }
+.empty-state { display: grid; gap: 8px; justify-items: start; padding: 18px; margin-top: 10px; }
+.empty-state p { margin: 0; }
+
+.status-pill { display: inline-flex; padding: 2px 8px; border-radius: 99px; font-size: 12px; font-weight: 400; background: #ffffff14; color: #c9d6e6; }
+.status-pill.is-open, .status-pill.is-pending { background: #ffc89022; color: #ffd9b0; }
+.status-pill.is-accepted { background: #6fb0d826; color: #b8dcf4; }
+.status-pill.is-given, .status-pill.is-fulfilled { background: #8fc6a026; color: #bfe3c9; }
+.status-pill.is-declined, .status-pill.is-cancelled, .status-pill.is-closed { background: #ffffff10; color: #9fb0c6; }
+
+.exchange-tabs { display: flex; gap: 4px; margin-top: 26px; border-bottom: 1px solid var(--border); }
+.exchange-tabs button {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 16px;
+  border: 0; border-bottom: 2px solid transparent; background: none; color: #aebdd2; font-size: 15px; cursor: pointer;
+}
+.exchange-tabs button[aria-selected='true'] { color: var(--text); border-bottom-color: var(--accent); }
+.exchange-tabs button:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
+.count-pill.is-quiet { background: #ffffff1a; color: #c9d6e6; }
+.exchange-page [role='tabpanel'] { margin-top: 6px; }
+
+.requests h3 { margin: 16px 0 0; font-size: 15px; font-weight: 500; color: #c9d6e6; }
+.request-card { display: grid; gap: 8px; padding: 14px 16px; }
+.request-card.is-declined, .request-card.is-cancelled { opacity: 0.7; }
+.request-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; align-items: center; }
+.request-message { margin: 0; color: #c9d6e6; font-size: 14px; }
+.contact-box { padding: 10px 12px; border-radius: var(--radius-control); background: #6fb0d814; font-size: 14px; }
+.contact-box p { margin: 0; }
+.request-form { display: grid; gap: 12px; }
+.request-form textarea, .request-form input, .confirm-body input { width: 100%; }
+
+@media (max-width: 599px) {
+  .exchange-choices { grid-template-columns: 1fr; }
+  .match-card { grid-template-columns: 1fr auto; }
+  .match-card > .panel-btn, .match-card > .panel-actions { grid-column: 1 / -1; justify-self: start; }
+}

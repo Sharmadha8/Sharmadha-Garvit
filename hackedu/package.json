@@ -11,7 +11,7 @@
     "data": "python3 src/scripts/build_education.py",
     "server": "node --env-file-if-exists=.env server/index.js",
     "emulators": "firebase emulators:start --only auth,firestore",
-    "seed": "node --env-file-if-exists=.env scripts/seedFirestore.js",
+    "seed": "node --env-file-if-exists=.env scripts/seedDemo.js",
     "test:rules": "node --env-file-if-exists=.env scripts/checkRules.js"
   },
   "dependencies": {

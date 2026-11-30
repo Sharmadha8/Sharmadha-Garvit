@@ -242,3 +242,42 @@ Owner only: nobody else can read or write a class or its students. Never sent to
 | `order`, `createdAt`, `updatedAt` | list order and timestamps |
 
 Flags ("Needs a check-in") are computed in the browser from `src/config/trackerRules.js` and are not stored.
+
+## Firestore: Exchange (Phase 6)
+
+Enforced by `hackedu/firestore.rules` and tested by `npm run test:rules` (emulators).
+
+`listings/{id}` (read: signed-in users; create/edit/delete: owner. Others may change only the reservation fields, and only inside a request transaction that involves them.)
+
+| Field | Values |
+|---|---|
+| `ownerUid`, `ownerOrg`, `ownerRole` | owner, organisation name, `school` \| `donor` |
+| `type` | `need` \| `spare` |
+| `item` | `learning_kits`, `books`, `reading_books`, `uniforms`, `bags_stationery`, `desks`, `transport` (URL slugs: `learning-kits`, `books`, `reading-books`, `uniforms`, `bags-stationery`, `desks`, `transport`) |
+| `quantity` | whole number 0–100000 still open (drops when items are given) |
+| `quantityReserved` | whole number held by pending/accepted requests (≤ `quantity`) |
+| `condition` | spares only: `new` \| `good` \| `needs_repair` |
+| `acceptsNeedsRepair` | needs only: bool |
+| `details` | text 0–500 |
+| `lat`, `lng`, `geohash`, `locationLabel` | the owner's place, **rounded to 2 decimals (~1 km)**; never the exact profile position |
+| `status` | `open` \| `fulfilled` \| `closed` |
+| `isDemo`, `demoContact` | fictional demo data; requests to an `isDemo` listing are accepted automatically and show `demoContact` |
+| `lastRequestId`, `createdAt`, `updatedAt` | bookkeeping |
+
+`requests/{id}` (read and write: only the two parties)
+
+| Field | Values |
+|---|---|
+| `listingId` | the other party's listing (owned by `toUid`) |
+| `fromListingId` | the requester's own listing (their need when requesting a spare, their spare when offering to a need) |
+| `item`, `quantity` | same item on both listings; quantity ≥ 1 and ≤ min(remaining need, available spare) |
+| `fromUid`, `toUid`, `fromOrg`, `toOrg` | the two parties |
+| `message` | text 0–500, editable before sending |
+| `fromContact`, `toContact` | contact notes each side chose to share; the app shows them only once accepted |
+| `status` | `pending` → `accepted` → `given`; or `declined` (by `toUid`) / `cancelled` (by either) |
+| `replacedPurchase` | `null` until given, then bool ("Did this replace a planned purchase?") |
+| `createdAt`, `updatedAt`, `givenAt` | timestamps |
+
+A new request reserves its quantity on both listings; declined/cancelled releases it; given lowers both listings' `quantity` (status `fulfilled` at 0) and adds to the counter, all in one transaction.
+
+`stats/global` (read: everyone; write: only in the "given" transaction, by exactly that request's quantity, once): `itemsReusedTotal`, `itemsReusedInsteadOfBought`, `lastRequestId`, `updatedAt`.

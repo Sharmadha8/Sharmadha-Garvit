@@ -122,13 +122,14 @@ service cloud.firestore {
 
     // ---------- listings/{id} ----------
     function validListing(d) {
-      return d.keys().hasOnly(['ownerUid', 'ownerOrg', 'type', 'item', 'quantity', 'quantityReserved',
+      return d.keys().hasOnly(['ownerUid', 'ownerOrg', 'ownerRole', 'type', 'item', 'quantity', 'quantityReserved',
                                'condition', 'acceptsNeedsRepair', 'details', 'lat', 'lng', 'geohash',
-                               'locationLabel', 'status', 'createdAt', 'updatedAt', 'lastMatchId', 'demo'])
+                               'locationLabel', 'status', 'isDemo', 'demoContact', 'lastRequestId',
+                               'createdAt', 'updatedAt'])
         && d.keys().hasAll(['ownerUid', 'ownerOrg', 'type', 'item', 'quantity', 'quantityReserved',
                             'lat', 'lng', 'geohash', 'locationLabel', 'status'])
         && d.type in ['need', 'spare']
-        && d.item in ['books', 'desks', 'learning_kits', 'uniforms', 'bags_stationery']
+        && d.item in ['learning_kits', 'books', 'reading_books', 'uniforms', 'bags_stationery', 'desks', 'transport']
         && d.quantity is int && d.quantity >= 0 && d.quantity <= 100000
         && d.quantityReserved is int && d.quantityReserved >= 0 && d.quantityReserved <= d.quantity
         && d.status in ['open', 'fulfilled', 'closed']
@@ -136,23 +137,25 @@ service cloud.firestore {
               ? (d.condition in ['new', 'good', 'needs_repair'] && !('acceptsNeedsRepair' in d))
               : (d.acceptsNeedsRepair is bool && !('condition' in d)))
         && (!('details' in d) || shortString(d.details, 0, 500))
+        && (!('ownerRole' in d) || d.ownerRole in ['school', 'donor'])
+        && (!('isDemo' in d) || d.isDemo is bool)
+        && (!('demoContact' in d) || shortString(d.demoContact, 0, 300))
         && shortString(d.ownerOrg, 1, 120)
         && shortString(d.locationLabel, 1, 120)
         && d.lat is number && d.lat >= -90 && d.lat <= 90
         && d.lng is number && d.lng >= -180 && d.lng <= 180
-        && shortString(d.geohash, 1, 12)
-        && (!('demo' in d) || d.demo is bool);
+        && shortString(d.geohash, 1, 12);
     }
 
-    // A non-owner may change a listing only as part of a match that involves them,
-    // named in lastMatchId (written in the same transaction).
-    function linkedToMyMatch(listingId) {
-      let matchId = request.resource.data.lastMatchId;
-      let path = docPath('matches', matchId);
-      return matchId is string
+    // A non-owner may change a listing only inside a request transaction that involves them:
+    // the request named in lastRequestId (written in the same transaction) must link this listing.
+    function linkedToMyRequest(listingId) {
+      let requestId = request.resource.data.lastRequestId;
+      let path = docPath('requests', requestId);
+      return requestId is string
         && existsAfter(path)
-        && (getAfter(path).data.needId == listingId || getAfter(path).data.spareId == listingId)
-        && request.auth.uid in [getAfter(path).data.needOwnerUid, getAfter(path).data.spareOwnerUid];
+        && (getAfter(path).data.listingId == listingId || getAfter(path).data.fromListingId == listingId)
+        && request.auth.uid in [getAfter(path).data.fromUid, getAfter(path).data.toUid];
     }
 
     match /listings/{listingId} {
@@ -166,7 +169,7 @@ service cloud.firestore {
         && request.resource.data.status == 'open';
 
       // Owner: any valid change, but owner, type and item stay the same.
-      // Others: only the reservation fields, only lower quantities, only through a match.
+      // Others: only the reservation fields, never upwards in quantity, only through a request.
       allow update: if signedIn()
         && validListing(request.resource.data)
         && request.resource.data.ownerUid == resource.data.ownerUid
@@ -176,10 +179,10 @@ service cloud.firestore {
           isOwner(resource.data.ownerUid)
           || (
             request.resource.data.diff(resource.data).affectedKeys()
-              .hasOnly(['quantity', 'quantityReserved', 'status', 'updatedAt', 'lastMatchId'])
+              .hasOnly(['quantity', 'quantityReserved', 'status', 'updatedAt', 'lastRequestId'])
             && request.resource.data.quantity <= resource.data.quantity
             && request.resource.data.status in ['open', 'fulfilled']
-            && linkedToMyMatch(listingId)
+            && linkedToMyRequest(listingId)
           )
         );
 
@@ -187,129 +190,127 @@ service cloud.firestore {
       allow delete: if isOwner(resource.data.ownerUid) && resource.data.quantityReserved == 0;
     }
 
-    // ---------- matches/{id} ----------
-    function isParticipant(m) {
-      return signedIn() && request.auth.uid in [m.needOwnerUid, m.spareOwnerUid];
+    // ---------- requests/{id}: contact requests between two organisations ----------
+    function isParty(r) {
+      return signedIn() && request.auth.uid in [r.fromUid, r.toUid];
     }
 
-    // A new match must reserve exactly its quantity on both listings in the same transaction.
-    // validListing (quantityReserved <= quantity) then makes over-allocation impossible.
-    function validNewMatch(matchId) {
-      let m = request.resource.data;
-      let needPath = docPath('listings', m.needId);
-      let sparePath = docPath('listings', m.spareId);
-      let needAfter = getAfter(needPath).data;
-      let spareAfter = getAfter(sparePath).data;
-      let needBefore = get(needPath).data;
-      let spareBefore = get(sparePath).data;
-      return m.keys().hasOnly(['needId', 'spareId', 'needOwnerUid', 'spareOwnerUid', 'needOrg', 'spareOrg',
-                               'item', 'quantity', 'status', 'replacedPurchase', 'createdAt', 'completedAt'])
-        && m.status == 'pending'
-        && m.replacedPurchase == null
-        && positiveInt(m.quantity)
-        && m.needOwnerUid != m.spareOwnerUid
-        && needAfter.type == 'need' && spareAfter.type == 'spare'
-        && needAfter.status == 'open' && spareAfter.status == 'open'
-        && needAfter.ownerUid == m.needOwnerUid && spareAfter.ownerUid == m.spareOwnerUid
-        && needAfter.item == m.item && spareAfter.item == m.item
-        && (spareAfter.condition != 'needs_repair' || needAfter.acceptsNeedsRepair == true)
-        && needAfter.quantityReserved == needBefore.quantityReserved + m.quantity
-        && spareAfter.quantityReserved == spareBefore.quantityReserved + m.quantity
-        && needAfter.lastMatchId == matchId && spareAfter.lastMatchId == matchId;
+    // The need and the spare named by a request (one is mine, one is theirs), after the write.
+    function needAfter(r) {
+      return getAfter(docPath('listings', r.listingId)).data.type == 'need'
+        ? getAfter(docPath('listings', r.listingId)).data
+        : getAfter(docPath('listings', r.fromListingId)).data;
+    }
+    function spareAfter(r) {
+      return getAfter(docPath('listings', r.listingId)).data.type == 'spare'
+        ? getAfter(docPath('listings', r.listingId)).data
+        : getAfter(docPath('listings', r.fromListingId)).data;
     }
 
-    // Pending → cancelled releases the reservation; pending → transferred uses it up.
-    function validMatchUpdate(matchId) {
-      let m = resource.data;
+    // Both listings' reservation (or quantity) moved by exactly `delta` in this transaction.
+    function reservedMovedBy(r, delta) {
+      let a = docPath('listings', r.listingId);
+      let b = docPath('listings', r.fromListingId);
+      return getAfter(a).data.quantityReserved == get(a).data.quantityReserved + delta
+        && getAfter(b).data.quantityReserved == get(b).data.quantityReserved + delta;
+    }
+    function quantityMovedBy(r, delta) {
+      let a = docPath('listings', r.listingId);
+      let b = docPath('listings', r.fromListingId);
+      return getAfter(a).data.quantity == get(a).data.quantity + delta
+        && getAfter(b).data.quantity == get(b).data.quantity + delta;
+    }
+    function namesThisRequest(r, requestId) {
+      return getAfter(docPath('listings', r.listingId)).data.lastRequestId == requestId
+        && getAfter(docPath('listings', r.fromListingId)).data.lastRequestId == requestId;
+    }
+
+    function validNewRequest(requestId) {
+      let r = request.resource.data;
+      let target = getAfter(docPath('listings', r.listingId)).data;
+      let mine = getAfter(docPath('listings', r.fromListingId)).data;
+      return r.keys().hasOnly(['listingId', 'fromListingId', 'item', 'quantity', 'fromUid', 'toUid', 'fromOrg', 'toOrg',
+                               'message', 'fromContact', 'toContact', 'status', 'replacedPurchase', 'createdAt', 'updatedAt'])
+        && r.fromUid == request.auth.uid
+        && r.fromUid != r.toUid
+        && positiveInt(r.quantity)
+        && shortString(r.message, 0, 500)
+        && shortString(r.fromContact, 0, 300)
+        && r.replacedPurchase == null
+        && mine.ownerUid == r.fromUid && target.ownerUid == r.toUid
+        && mine.type != target.type
+        && mine.item == r.item && target.item == r.item
+        && mine.status == 'open' && target.status == 'open'
+        && (spareAfter(r).condition != 'needs_repair' || needAfter(r).acceptsNeedsRepair == true)
+        && reservedMovedBy(r, r.quantity)
+        && namesThisRequest(r, requestId)
+        // Pending, or accepted straight away when the other listing is fictional demo data.
+        && ((r.status == 'pending' && !('toContact' in r))
+            || (r.status == 'accepted' && target.isDemo == true && shortString(r.toContact, 0, 300)));
+    }
+
+    // Accept: the receiver, while pending, sharing a contact note.
+    function isAccept(r, next, changed) {
+      return r.status == 'pending' && next.status == 'accepted' && request.auth.uid == r.toUid
+        && changed.hasOnly(['status', 'toContact', 'updatedAt']) && shortString(next.toContact, 0, 300);
+    }
+
+    // Decline (receiver, pending) or cancel (either side, pending or accepted): release the reservation.
+    function isRelease(r, next, changed, requestId) {
+      return ((next.status == 'declined' && r.status == 'pending' && request.auth.uid == r.toUid)
+              || (next.status == 'cancelled' && r.status in ['pending', 'accepted']))
+        && changed.hasOnly(['status', 'updatedAt'])
+        && reservedMovedBy(r, -r.quantity) && namesThisRequest(r, requestId);
+    }
+
+    // Given (either side, once accepted): both listings lowered, and the counter names this request.
+    function isGiven(r, next, changed, requestId) {
+      return r.status == 'accepted' && next.status == 'given'
+        && changed.hasOnly(['status', 'replacedPurchase', 'givenAt', 'updatedAt'])
+        && next.replacedPurchase is bool
+        && reservedMovedBy(r, -r.quantity) && quantityMovedBy(r, -r.quantity)
+        && namesThisRequest(r, requestId)
+        && getAfter(docPath('stats', 'global')).data.lastRequestId == requestId;
+    }
+
+    function validRequestUpdate(requestId) {
+      let r = resource.data;
       let next = request.resource.data;
-      let needPath = docPath('listings', m.needId);
-      let sparePath = docPath('listings', m.spareId);
-      let q = m.quantity;
-      return m.status == 'pending'
-        && next.diff(m).affectedKeys().hasOnly(['status', 'replacedPurchase', 'completedAt'])
-        && (
-          (next.status == 'cancelled'
-            && next.replacedPurchase == null
-            && getAfter(needPath).data.quantityReserved == get(needPath).data.quantityReserved - q
-            && getAfter(sparePath).data.quantityReserved == get(sparePath).data.quantityReserved - q)
-          || (next.status == 'transferred'
-            && next.replacedPurchase is bool
-            && getAfter(needPath).data.quantity == get(needPath).data.quantity - q
-            && getAfter(needPath).data.quantityReserved == get(needPath).data.quantityReserved - q
-            && getAfter(sparePath).data.quantity == get(sparePath).data.quantity - q
-            && getAfter(sparePath).data.quantityReserved == get(sparePath).data.quantityReserved - q
-            && getAfter(docPath('stats', 'global')).data.lastMatchId == matchId)
-        );
+      let changed = next.diff(r).affectedKeys();
+      return isAccept(r, next, changed) || isRelease(r, next, changed, requestId) || isGiven(r, next, changed, requestId);
     }
 
-    match /matches/{matchId} {
-      // Written as two equality checks so list queries filtered on one owner field are allowed.
+    match /requests/{requestId} {
+      // Two equality checks, so list queries filtered on fromUid or toUid are allowed.
       allow read: if signedIn()
-        && (request.auth.uid == resource.data.needOwnerUid || request.auth.uid == resource.data.spareOwnerUid);
-      allow create: if isParticipant(request.resource.data) && validNewMatch(matchId);
-      allow update: if isParticipant(resource.data) && validMatchUpdate(matchId);
+        && (request.auth.uid == resource.data.fromUid || request.auth.uid == resource.data.toUid);
+      allow create: if signedIn() && validNewRequest(requestId);
+      allow update: if isParty(resource.data) && validRequestUpdate(requestId);
       allow delete: if false;
     }
 
     // ---------- stats/global: reuse counter ----------
-    // Can only grow by exactly what one just-completed transfer adds.
+    // Readable by everyone. Can only grow by exactly what one just-given request adds, once.
     function validStatsUpdate() {
       let next = request.resource.data;
-      let matchPath = docPath('matches', next.lastMatchId);
-      let before = get(matchPath).data;
-      let after = getAfter(matchPath).data;
+      let requestPath = docPath('requests', next.lastRequestId);
+      let before = get(requestPath).data;
+      let after = getAfter(requestPath).data;
       let oldTotal = resource == null ? 0 : resource.data.itemsReusedTotal;
       let oldBought = resource == null ? 0 : resource.data.itemsReusedInsteadOfBought;
-      return next.keys().hasOnly(['itemsReusedInsteadOfBought', 'itemsReusedTotal', 'lastMatchId', 'updatedAt'])
-        && next.lastMatchId is string
-        && before.status == 'pending'
-        && after.status == 'transferred'
-        && request.auth.uid in [after.needOwnerUid, after.spareOwnerUid]
+      return next.keys().hasOnly(['itemsReusedInsteadOfBought', 'itemsReusedTotal', 'lastRequestId', 'updatedAt'])
+        && next.lastRequestId is string
+        && before.status == 'accepted'
+        && after.status == 'given'
+        && request.auth.uid in [after.fromUid, after.toUid]
         && next.itemsReusedTotal == oldTotal + after.quantity
         && next.itemsReusedInsteadOfBought == oldBought + (after.replacedPurchase == true ? after.quantity : 0);
     }
 
     match /stats/{docId} {
-      allow read: if signedIn();
+      allow read: if true;
       allow create, update: if signedIn() && docId == 'global' && validStatsUpdate();
       allow delete: if false;
-    }
-
-    // ---------- conversations/{id} and messages ----------
-    function validNewConversation(c) {
-      return c.keys().hasOnly(['participantUids', 'participantOrgs', 'listingId', 'needId', 'spareId', 'item',
-                               'lastMessage', 'lastMessageAt', 'lastSenderUid', 'unreadBy', 'createdAt'])
-        && c.participantUids is list && c.participantUids.size() == 2
-        && c.participantUids[0] != c.participantUids[1]
-        && request.auth.uid in c.participantUids
-        && c.lastSenderUid == request.auth.uid
-        && c.listingId is string
-        && c.unreadBy is map
-        && shortString(c.lastMessage, 1, 200);
-    }
-
-    match /conversations/{conversationId} {
-      // A conversation that doesn't exist yet may be checked, so "Contact" can reuse or create it.
-      allow read: if signedIn() && (resource == null || request.auth.uid in resource.data.participantUids);
-      allow create: if signedIn() && validNewConversation(request.resource.data);
-      allow update: if signedIn()
-        && request.auth.uid in resource.data.participantUids
-        && request.resource.data.diff(resource.data).affectedKeys()
-             .hasOnly(['lastMessage', 'lastMessageAt', 'lastSenderUid', 'unreadBy'])
-        && (!('lastSenderUid' in request.resource.data.diff(resource.data).affectedKeys())
-            || request.resource.data.lastSenderUid == request.auth.uid);
-      allow delete: if false;
-
-      match /messages/{messageId} {
-        allow read: if signedIn()
-          && request.auth.uid in get(docPath('conversations', conversationId)).data.participantUids;
-        allow create: if signedIn()
-          && request.resource.data.keys().hasOnly(['senderUid', 'text', 'createdAt'])
-          && request.resource.data.senderUid == request.auth.uid
-          && shortString(request.resource.data.text, 1, 1000)
-          && request.auth.uid in getAfter(docPath('conversations', conversationId)).data.participantUids;
-        allow update, delete: if false;
-      }
     }
   }
 }

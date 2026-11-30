@@ -1,12 +1,12 @@
 // Exchange rules as plain functions (no Firestore, no React), so they are easy to explain and test.
-// Listing shape (Firestore listings/{id}): see README "Data model".
-//   quantity          what is still open (drops when a transfer completes)
-//   quantityReserved  held by pending matches (released on cancel, used up on transfer)
+// Listing shape (Firestore listings/{id}): see API.md "Firestore: Exchange".
+//   quantity          what is still open (drops when items are marked as given)
+//   quantityReserved  held by pending/accepted requests (released on decline/cancel, used up when given)
 
 // Items that can still be offered from a spare listing.
 export const availableQuantity = (spare) => Math.max(0, spare.quantity - (spare.quantityReserved ?? 0))
 
-// Items a need listing still has to find (not yet covered by pending matches).
+// Items a need listing still has to find (not yet covered by open requests).
 export const remainingNeed = (need) => Math.max(0, need.quantity - (need.quantityReserved ?? 0))
 
 // Can this spare serve this need? Same item, open, stock left, condition respected, not your own.
@@ -29,8 +29,8 @@ export function needFitsSpare(need, spare, myUid) {
     && (need.acceptsNeedsRepair || spare.condition !== 'needs_repair')
 }
 
-// How many items a match would reserve.
-export const offerQuantity = (need, spare) => Math.min(remainingNeed(need), availableQuantity(spare))
+// The most a request between this need and this spare can reserve.
+export const maxRequestQuantity = (need, spare) => Math.min(remainingNeed(need), availableQuantity(spare))
 
 // Distance shown to other users: rounded, never exact.
 export function roundedMiles(miles) {
@@ -50,7 +50,6 @@ export function validateListingForm(form, type) {
   }
   if (type === 'spare' && !form.condition) errors.condition = 'Choose a condition.'
   if ((form.details ?? '').length > 500) errors.details = 'Keep details under 500 characters.'
-  if (!form.location?.label) errors.location = 'Choose a location.'
   return errors
 }
 
